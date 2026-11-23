@@ -3,7 +3,6 @@ import {
   ChevronUp,
   ChevronDown,
   Trash2,
-  Plus,
   MessageSquare,
   History,
 } from 'lucide-react';
@@ -60,6 +59,23 @@ export function ExerciseCard({
     bestWeight !== undefined &&
     bestWeight > 0 &&
     exercise.sets.some((s) => s.completed && s.weight > bestWeight);
+
+  // Clean exercise name: strip redundant muscle suffix if present (e.g. "Spinte 30° (Petto)" -> "Spinte 30°")
+  const cleanExerciseName = exercise.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
+
+  // Compute set labels: Warmups as [W] (or [W1], [W2] if multiple), working sets re-indexed from [01]
+  const totalWarmups = exercise.sets.filter((s) => s.isWarmup).length;
+  let warmupCount = 0;
+  let workingCount = 0;
+  const setLabels = exercise.sets.map((s) => {
+    if (s.isWarmup) {
+      warmupCount++;
+      return totalWarmups > 1 ? `[W${warmupCount}]` : '[W]';
+    } else {
+      workingCount++;
+      return `[${String(workingCount).padStart(2, '0')}]`;
+    }
+  });
 
   const handleCycleRest = () => {
     const current = exercise.restSeconds || 90;
@@ -160,9 +176,9 @@ export function ExerciseCard({
               }`}
               title={onOpenHistory ? 'Tocca per aprire storico esercizio' : undefined}
             >
-              {exercise.name}
+              {cleanExerciseName}
             </span>
-            <Badge variant="outline" className="text-[9px] uppercase font-bold">
+            <Badge variant="outline" className="text-[9px] uppercase font-bold text-muted-foreground border-border/80">
               {MUSCLE_GROUPS_IT[exercise.muscleGroup] || exercise.muscleGroup}
             </Badge>
           </div>
@@ -182,22 +198,21 @@ export function ExerciseCard({
         {/* Subheader Badges & Quick Controls */}
         <div className="flex items-center gap-2 flex-wrap text-[10px] font-mono pb-1 border-b border-border/40">
           {bestWeight !== undefined && bestWeight > 0 && (
-            <Badge
-              variant="accent"
+            <span
               className={cn(
-                'text-[10px]',
-                onOpenHistory && 'cursor-pointer hover:opacity-90 active:scale-95 transition-all'
+                'text-[10px] text-muted-foreground border border-border/70 bg-secondary/40 px-1.5 py-0.5 rounded-[2px] font-mono select-none',
+                onOpenHistory && 'cursor-pointer hover:text-foreground hover:border-border transition-all'
               )}
               onClick={onOpenHistory}
               title={onOpenHistory ? 'Tocca per aprire storico PR' : undefined}
             >
               {`PR: ${bestWeight}kg`}
-            </Badge>
+            </span>
           )}
 
           {hasNewPR && (
-            <Badge variant="accent" className="text-[10px] bg-accent text-background font-black border-accent animate-pulse">
-              [★ NEW_PR!]
+            <Badge variant="outline" className="text-[10px] bg-accent/15 text-accent font-bold border-accent/40 animate-pulse">
+              ★ NEW_PR!
             </Badge>
           )}
 
@@ -250,6 +265,7 @@ export function ExerciseCard({
           <div className="flex-1 text-center font-bold">KG</div>
           <div className="flex-1 text-center font-bold">REPS</div>
           <div className="w-11 text-center font-bold text-accent">LOG</div>
+          {exercise.sets.length > 1 && <div className="w-6 shrink-0" />}
         </div>
 
         {/* Sets Rows */}
@@ -266,50 +282,31 @@ export function ExerciseCard({
               <SetRow
                 key={set.id}
                 setIndex={setIdx + 1}
+                setLabel={setLabels[setIdx]}
                 set={set}
                 prevWeight={prevSet?.weight}
                 prevReps={prevSet?.reps}
                 fallbackWeight={fallbackWeight}
                 fallbackReps={fallbackReps}
+                canDelete={exercise.sets.length > 1}
                 onUpdate={(patch) => handleUpdateSet(set.id, patch)}
                 onToggleComplete={(autoFilled) => handleToggleComplete(set, autoFilled)}
+                onDelete={() => handleDeleteSet(set.id)}
               />
             );
           })}
         </div>
 
-        {/* Bottom Set Actions */}
-        <div className="flex items-center gap-2 pt-1">
+        {/* Bottom Set Action (Simplified, no redundant + icon) */}
+        <div className="pt-1">
           <Button
             type="button"
             variant="secondary"
             size="sm"
             onClick={handleAddSet}
-            className="flex-1 h-8 text-[11px] font-mono font-bold tracking-wider border-dashed border-border hover:border-accent hover:text-accent"
+            className="w-full h-8 text-[11px] font-mono font-bold tracking-wider border-dashed border-border hover:border-accent hover:text-accent"
           >
-            <Plus className="mr-1 h-3 w-3" />
             [ + ADD_SET ]
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={exercise.sets.length <= 1}
-            onClick={() => {
-              if (exercise.sets.length > 1) {
-                const lastSet = exercise.sets[exercise.sets.length - 1];
-                handleDeleteSet(lastSet.id);
-              }
-            }}
-            className="h-8 px-2.5 text-[11px] font-mono font-semibold tracking-wider text-muted-foreground hover:text-destructive hover:border-destructive/60 disabled:opacity-30 disabled:pointer-events-none"
-            title={
-              exercise.sets.length <= 1
-                ? 'Almeno una serie richiesta'
-                : 'Rimuovi ultima serie'
-            }
-          >
-            [ - DEL_SET ]
           </Button>
         </div>
       </AsciiBox>

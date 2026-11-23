@@ -8,11 +8,15 @@ interface TopStatusBarProps {
   isWakeLocked?: boolean;
   user?: UserProfile | null;
   onOpenAuth?: () => void;
+  hasActiveWorkout?: boolean;
+  onFinishWorkout?: () => void;
 }
 
 export function TopStatusBar({
   syncState,
   isWakeLocked,
+  hasActiveWorkout,
+  onFinishWorkout,
 }: TopStatusBarProps) {
   const { statusBadge, isOnline } = syncState;
 
@@ -36,14 +40,14 @@ export function TopStatusBar({
 
         {/* Right Controls: tmux status pane */}
         <div className="flex items-center space-x-1.5 text-[10px]">
-          {/* Wake Lock Status */}
+          {/* Wake Lock Status (clean text, no brackets) */}
           {isWakeLocked && (
-            <span className="bg-secondary/70 border border-border px-1.5 py-0.5 text-foreground font-bold select-none tabular-nums">
-              [☀ AWAKE]
+            <span className="hidden min-[360px]:inline-block bg-secondary/70 border border-border px-1.5 py-0.5 text-foreground font-bold select-none tabular-nums text-[10px]">
+              ☀ AWAKE
             </span>
           )}
 
-          {/* Sync Status Badge */}
+          {/* Sync Status Badge (clean text, no brackets) */}
           <Badge
             variant={
               statusBadge.variant === 'synced'
@@ -54,8 +58,20 @@ export function TopStatusBar({
             }
             className="tabular-nums"
           >
-            {`[${syncGlyph} ${statusBadge.label}]`}
+            {`${syncGlyph} ${statusBadge.label}`}
           </Badge>
+
+          {/* Dedicated Tactical [ FINE ] Action when workout is active */}
+          {hasActiveWorkout && onFinishWorkout && (
+            <button
+              type="button"
+              onClick={onFinishWorkout}
+              className="h-6 px-2 rounded-[2px] bg-accent text-background font-mono text-[11px] font-black hover:opacity-90 active:scale-95 transition-all select-none tracking-wider"
+              title="Termina sessione di allenamento"
+            >
+              [ FINE ]
+            </button>
+          )}
 
           {/* User Button (Clerk or squared fallback) */}
           <div className="flex items-center">

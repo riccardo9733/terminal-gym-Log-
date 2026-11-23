@@ -30,14 +30,14 @@ export const INITIAL_DEFAULT_ROUTINES: WorkoutRoutine[] = [
   {
     id: 'routine-scheda-a',
     title: 'SCHEDA_A',
-    description: 'Spinte 30° (petto), lat machine (dorso), pressa 45° (gambe), alzate laterali (delt.), curl panca 60° (bic.)',
+    description: 'Spinte 30°, lat machine, pressa 45°, alzate laterali, curl panca 60°',
     defaultRestSeconds: 90,
     createdAt: 1700000000000,
     updatedAt: 1700000000000,
     exercises: [
       {
         exerciseId: 'incline-dumbbell-press',
-        name: 'Spinte 30° (Petto)',
+        name: 'Spinte 30°',
         muscleGroup: 'chest',
         targetSets: 4,
         defaultReps: 8,
@@ -46,7 +46,7 @@ export const INITIAL_DEFAULT_ROUTINES: WorkoutRoutine[] = [
       },
       {
         exerciseId: 'lat-pulldown',
-        name: 'Lat Machine (Dorso)',
+        name: 'Lat Machine',
         muscleGroup: 'back',
         targetSets: 4,
         defaultReps: 8,
@@ -55,7 +55,7 @@ export const INITIAL_DEFAULT_ROUTINES: WorkoutRoutine[] = [
       },
       {
         exerciseId: 'leg-press',
-        name: 'Pressa 45° (Gambe)',
+        name: 'Pressa 45°',
         muscleGroup: 'legs',
         targetSets: 4,
         defaultReps: 8,
@@ -64,7 +64,7 @@ export const INITIAL_DEFAULT_ROUTINES: WorkoutRoutine[] = [
       },
       {
         exerciseId: 'dumbbell-lateral-raise',
-        name: 'Alzate Laterali (Delt.)',
+        name: 'Alzate Laterali',
         muscleGroup: 'shoulders',
         targetSets: 4,
         defaultReps: 8,
@@ -73,7 +73,7 @@ export const INITIAL_DEFAULT_ROUTINES: WorkoutRoutine[] = [
       },
       {
         exerciseId: 'incline-dumbbell-curl',
-        name: 'Curl Panca 60° (Bic.)',
+        name: 'Curl Panca 60°',
         muscleGroup: 'arms',
         targetSets: 4,
         defaultReps: 8,

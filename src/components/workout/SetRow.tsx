@@ -3,24 +3,29 @@ import { cn } from '../../lib/utils';
 
 interface SetRowProps {
   setIndex: number;
+  setLabel: string;
   set: WorkoutSet;
   prevWeight?: number;
   prevReps?: number;
   fallbackWeight?: number;
   fallbackReps?: number;
+  canDelete?: boolean;
   onUpdate: (updated: Partial<WorkoutSet>) => void;
   onToggleComplete: (autoFilled?: { weight: number; reps: number }) => void;
+  onDelete?: () => void;
 }
 
 export function SetRow({
-  setIndex,
+  setLabel,
   set,
   prevWeight,
   prevReps,
   fallbackWeight,
   fallbackReps,
+  canDelete,
   onUpdate,
   onToggleComplete,
+  onDelete,
 }: SetRowProps) {
   // Resolve effective fallback values
   const effectivePrevWeight = prevWeight !== undefined && prevWeight > 0 ? prevWeight : fallbackWeight;
@@ -62,26 +67,26 @@ export function SetRow({
       className={cn(
         'group flex items-center gap-1.5 py-1 px-1.5 rounded-[2px] transition-colors border',
         set.isWarmup
-          ? 'border-dashed border-border/80 bg-secondary/20'
+          ? 'border-dashed border-warning/35 bg-warning/[0.04]'
           : 'border-solid border-border bg-card',
-        set.completed && 'bg-secondary/40 border-border/90'
+        set.completed && 'bg-secondary/40 border-border/80'
       )}
     >
-      {/* 1. SET: Warmup [W] or Set Number [01] */}
+      {/* 1. SET: Warmup [W] or Working Set Number [01] */}
       <button
         type="button"
         onClick={() => onUpdate({ isWarmup: !set.isWarmup })}
         className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] text-xs font-bold font-mono transition-colors border select-none tabular-nums',
+          'flex h-9 min-w-9 px-1 shrink-0 items-center justify-center rounded-[2px] text-xs font-bold font-mono transition-colors border select-none tabular-nums',
           set.isWarmup
             ? 'bg-warning/15 text-warning border-warning/50'
             : set.completed
             ? 'bg-secondary text-foreground border-border'
-            : 'bg-secondary/70 text-muted-foreground border-border hover:border-accent hover:text-foreground'
+            : 'bg-secondary/70 text-foreground/80 border-border hover:border-accent hover:text-foreground'
         )}
-        title={set.isWarmup ? 'Serie di riscaldamento [W]' : 'Serie normale'}
+        title={set.isWarmup ? 'Tocca per impostare come serie allenante' : 'Tocca per impostare come riscaldamento'}
       >
-        {set.isWarmup ? '[W]' : `[${String(setIndex).padStart(2, '0')}]`}
+        {setLabel}
       </button>
 
       {/* 2. PREV: 1-Tap Autofill Button */}
@@ -111,7 +116,7 @@ export function SetRow({
         )}
       </div>
 
-      {/* 3. KG: Weight Input */}
+      {/* 3. KG: Weight Input (High contrast text) */}
       <div className="flex-1 min-w-0">
         <div className="relative">
           <input
@@ -130,7 +135,12 @@ export function SetRow({
               const val = parseFloat(e.target.value);
               onUpdate({ weight: isNaN(val) ? 0 : val });
             }}
-            className="h-10 w-full rounded-[2px] border border-input bg-secondary/80 px-2 pr-6 text-center font-mono text-sm font-bold text-foreground placeholder:text-muted-foreground/30 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent tabular-nums"
+            className={cn(
+              'h-10 w-full rounded-[2px] border px-2 pr-6 text-center font-mono text-sm font-bold tabular-nums focus:outline-none focus:ring-1 focus:ring-accent',
+              set.isWarmup
+                ? 'border-warning/30 bg-warning/[0.03] text-warning/90 focus:border-warning'
+                : 'border-input bg-secondary/80 text-foreground focus:border-accent'
+            )}
           />
           <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-mono text-muted-foreground select-none">
             kg
@@ -138,7 +148,7 @@ export function SetRow({
         </div>
       </div>
 
-      {/* 4. REPS: Reps Input */}
+      {/* 4. REPS: Reps Input (High contrast text) */}
       <div className="flex-1 min-w-0">
         <div className="relative">
           <input
@@ -157,7 +167,12 @@ export function SetRow({
               const val = parseInt(e.target.value, 10);
               onUpdate({ reps: isNaN(val) ? 0 : val });
             }}
-            className="h-10 w-full rounded-[2px] border border-input bg-secondary/80 px-2 pr-6 text-center font-mono text-sm font-bold text-foreground placeholder:text-muted-foreground/30 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent tabular-nums"
+            className={cn(
+              'h-10 w-full rounded-[2px] border px-2 pr-6 text-center font-mono text-sm font-bold tabular-nums focus:outline-none focus:ring-1 focus:ring-accent',
+              set.isWarmup
+                ? 'border-warning/30 bg-warning/[0.03] text-warning/90 focus:border-warning'
+                : 'border-input bg-secondary/80 text-foreground focus:border-accent'
+            )}
           />
           <span className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-mono text-muted-foreground select-none">
             reps
@@ -179,6 +194,18 @@ export function SetRow({
       >
         <span>{set.completed ? '[x]' : '[ ]'}</span>
       </button>
+
+      {/* 6. Contextual Per-Row Delete Button */}
+      {canDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="h-9 w-6 shrink-0 flex items-center justify-center text-muted-foreground/35 hover:text-destructive active:text-destructive active:scale-95 rounded-[2px] transition-colors font-mono text-xs select-none"
+          title="Elimina questa serie"
+        >
+          ✕
+        </button>
+      )}
     </div>
   );
 }

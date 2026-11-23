@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { MobileAppShell } from './components/layout/MobileAppShell';
 import { TopStatusBar } from './components/layout/TopStatusBar';
 import { BottomDock, NavTab } from './components/layout/BottomDock';
@@ -52,6 +52,9 @@ export function App() {
   // Sync state & Wake lock
   const syncState = useNetworkSync(pendingWritesCount, Boolean(user));
   const { isLocked: isWakeLocked } = useWakeLock(Boolean(activeSession));
+
+  // Ref to trigger workout finish drawer from TopStatusBar
+  const finishWorkoutTriggerRef = useRef<(() => void) | null>(null);
 
   // Active session live telemetry & shared rest timer
   const restTimer = useRestTimer(activeSession?.defaultRestSeconds || 90);
@@ -356,6 +359,13 @@ export function App() {
         isWakeLocked={isWakeLocked}
         user={user}
         onOpenAuth={() => setAuthModalOpen(true)}
+        hasActiveWorkout={Boolean(activeSession)}
+        onFinishWorkout={() => {
+          if (currentTab !== 'workout') {
+            setCurrentTab('workout');
+          }
+          finishWorkoutTriggerRef.current?.();
+        }}
       />
 
       {/* Main View Router */}
@@ -375,6 +385,9 @@ export function App() {
                 onRecordSetPR={handleRecordSetPR}
                 onSaveAsRoutine={handleSaveSessionAsRoutine}
                 restTimer={restTimer}
+                onRegisterFinishTrigger={(fn) => {
+                  finishWorkoutTriggerRef.current = fn;
+                }}
               />
             ) : (
               /* Idle Workout Launcher Screen */

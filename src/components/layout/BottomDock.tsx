@@ -20,10 +20,10 @@ export function BottomDock({
   const getWorkoutLabel = () => {
     if (!hasActiveWorkout) return 'SESSION';
     if (activeRestSeconds !== undefined && activeRestSeconds > 0) {
-      return `SESSION [REST ${activeRestSeconds}s]`;
+      return `REST ${activeRestSeconds}s`;
     }
     if (elapsedSeconds !== undefined && elapsedSeconds > 0) {
-      return `SESSION [⏱${formatDuration(elapsedSeconds)}]`;
+      return formatDuration(elapsedSeconds);
     }
     return 'SESSION*';
   };

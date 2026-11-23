@@ -34,6 +34,7 @@ interface ActiveWorkoutProps {
   onRecordSetPR: (exercise: WorkoutExercise, set: WorkoutSet) => void;
   onSaveAsRoutine?: (session: WorkoutSession) => void;
   restTimer?: ReturnType<typeof useRestTimer>;
+  onRegisterFinishTrigger?: (fn: () => void) => void;
 }
 
 export function ActiveWorkout({
@@ -46,12 +47,20 @@ export function ActiveWorkout({
   onCreateCustomExercise,
   onRecordSetPR,
   restTimer: propRestTimer,
+  onRegisterFinishTrigger,
 }: ActiveWorkoutProps) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [comboboxOpen, setComboboxOpen] = useState(false);
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [saveAsRoutineCheck, setSaveAsRoutineCheck] = useState(false);
+
+  // Register external finish trigger (e.g. from TopStatusBar)
+  useEffect(() => {
+    if (onRegisterFinishTrigger) {
+      onRegisterFinishTrigger(() => setShowFinishConfirm(true));
+    }
+  }, [onRegisterFinishTrigger]);
 
   // Exercise History Drawer state
   const [historySummary, setHistorySummary] = useState<ExerciseHistorySummary | null>(null);
@@ -173,17 +182,20 @@ export function ActiveWorkout({
   const setsFilled = Math.min(10, Math.round(setsRatio * 10));
   const setsAsciiBar = '█'.repeat(setsFilled) + '░'.repeat(10 - setsFilled);
 
+  // Clean title without long trailing date string to prevent mobile truncation
+  const cleanTitle = session.title.replace(/_\d{4}-\d{2}-\d{2}$/, '');
+
   return (
-    <div className="flex-1 flex flex-col space-y-3 px-3 pt-3 pb-40 font-mono">
+    <div className="flex-1 flex flex-col space-y-3 px-3 pt-3 pb-24 font-mono">
       {/* Compact TUI Telemetry Header Strip (~34px) */}
       <div className="flex items-center justify-between gap-2 h-9 px-2.5 rounded-[2px] border border-border bg-card/90 text-xs font-mono select-none">
         <div className="flex items-center gap-1.5 min-w-0 truncate">
           <span className="text-accent font-bold shrink-0">&gt;</span>
           <span className="font-bold text-foreground truncate text-xs" title={session.title}>
-            {session.title}
+            {cleanTitle}
           </span>
-          <span className="text-accent font-bold tabular-nums text-xs whitespace-nowrap shrink-0">
-            [⏱ {formatDuration(elapsedSeconds)}]
+          <span className="text-muted-foreground font-medium tabular-nums text-xs whitespace-nowrap shrink-0">
+            ⏱ {formatDuration(elapsedSeconds)}
           </span>
         </div>
 
@@ -191,7 +203,7 @@ export function ActiveWorkout({
           <span className="text-foreground font-bold">{formatTonnage(totalVolumeKg)}</span>
           <span className="text-border">│</span>
           <span className="font-bold text-foreground">{completedSets}/{totalSets}</span>
-          <span className="text-accent font-bold tracking-tighter">[{setsAsciiBar}]</span>
+          <span className="text-muted-foreground/60 tracking-tighter">{setsAsciiBar}</span>
         </div>
       </div>
 
@@ -247,7 +259,7 @@ export function ActiveWorkout({
       </Button>
 
       {/* Discreet Secondary Session Discard Action */}
-      <div className="pt-3 pb-2 text-center">
+      <div className="pt-2 pb-1 text-center">
         <Button
           type="button"
           variant="ghost"
@@ -260,39 +272,27 @@ export function ActiveWorkout({
         </Button>
       </div>
 
-      {/* ALWAYS VISIBLE PINNED BOTTOM DOCK (STICKY REST TIMER + FINISH BAR) */}
-      <div
-        className="fixed left-0 right-0 z-30 border-t border-border bg-background"
-        style={{ bottom: 'calc(2.75rem + env(safe-area-inset-bottom, 0px))' }}
-      >
-        <div className="mx-auto max-w-md">
-          {/* Compact Sticky Rest Timer (36px, zero layout shift, renders only when active) */}
-          <RestTimer
-            remainingSeconds={restTimer.remainingSeconds}
-            totalSeconds={restTimer.totalSeconds}
-            isRunning={restTimer.isRunning}
-            isActive={restTimer.isActive}
-            onStart={restTimer.startTimer}
-            onPause={restTimer.pauseTimer}
-            onResume={restTimer.resumeTimer}
-            onReset={restTimer.resetTimer}
-            onAddSeconds={restTimer.addSeconds}
-          />
-
-          {/* Always Visible Full-Width FINISH Button */}
-          <div className="px-3 py-2">
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => setShowFinishConfirm(true)}
-              className="w-full font-mono text-xs font-black tracking-wider h-11"
-              title="Termina e registra sessione"
-            >
-              <span>[ ✓ CONCLUDI SESSIONE ({completedSets}/{totalSets}) ↵ ]</span>
-            </Button>
+      {/* Sticky Rest Timer (Renders only when active, zero vertical footprint when inactive) */}
+      {restTimer.isActive && (
+        <div
+          className="fixed left-0 right-0 z-30"
+          style={{ bottom: 'calc(2.75rem + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div className="mx-auto max-w-md">
+            <RestTimer
+              remainingSeconds={restTimer.remainingSeconds}
+              totalSeconds={restTimer.totalSeconds}
+              isRunning={restTimer.isRunning}
+              isActive={restTimer.isActive}
+              onStart={restTimer.startTimer}
+              onPause={restTimer.pauseTimer}
+              onResume={restTimer.resumeTimer}
+              onReset={restTimer.resetTimer}
+              onAddSeconds={restTimer.addSeconds}
+            />
           </div>
         </div>
-      </div>
+      )}
 
       {/* Creatable Combobox Modal */}
       <ExerciseCombobox
