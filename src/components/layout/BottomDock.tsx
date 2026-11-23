@@ -31,7 +31,7 @@ export function BottomDock({
   const tabs: { id: NavTab; index: number; label: string }[] = [
     { id: 'workout', index: 0, label: getWorkoutLabel() },
     { id: 'history', index: 1, label: 'LOGS' },
-    { id: 'routines', index: 2, label: 'SCHEDE' },
+    { id: 'routines', index: 2, label: 'ROUTINES' },
   ];
 
   return (

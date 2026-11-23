@@ -16,7 +16,7 @@ import {
   getActivityHeatmap,
 } from '../../services/statsService';
 import { formatDelta, formatTonnage } from '../../lib/asciiStats';
-import { MUSCLE_GROUPS_IT } from '../../data/default-exercises';
+import { MUSCLE_GROUPS_EN } from '../../data/default-exercises';
 
 interface HistoryViewProps {
   history: WorkoutSession[];
@@ -24,7 +24,7 @@ interface HistoryViewProps {
   onDeleteWorkout: (workoutId: string) => void;
 }
 
-const DAY_LABELS = ['LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB', 'DOM'];
+const DAY_LABELS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
 export function HistoryView({
   history,
@@ -35,7 +35,26 @@ export function HistoryView({
   const [selectedExerciseSummary, setSelectedExerciseSummary] = useState<ExerciseHistorySummary | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [showTelemetry, setShowTelemetry] = useState(true);
+  const [showTelemetry, setShowTelemetry] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('terminal_gym_show_telemetry');
+      return saved !== null ? saved === 'true' : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const toggleTelemetry = () => {
+    setShowTelemetry((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('terminal_gym_show_telemetry', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   // Compute stats client-side (0ms latency)
   const weeklyTelemetry = useMemo(() => getWeeklyTelemetry(history), [history]);
@@ -76,11 +95,11 @@ export function HistoryView({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setShowTelemetry((prev) => !prev)}
+            onClick={toggleTelemetry}
             className="h-7 px-2 text-[10px] font-mono font-bold text-accent hover:bg-accent/10"
-            title="Mostra/Nascondi dashboard statistiche"
+            title="Toggle statistics dashboard"
           >
-            {showTelemetry ? '[ ▲ NASCONDI STATS ]' : '[ ▼ MOSTRA STATS ]'}
+            {showTelemetry ? '[ ▲ HIDE STATS ]' : '[ ▼ SHOW STATS ]'}
           </Button>
         )}
       </div>
@@ -90,10 +109,10 @@ export function HistoryView({
         <div className="border border-border bg-card p-2.5 rounded-[2px] space-y-3">
           {/* Header */}
           <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground border-b border-border/40 pb-1.5">
-            <span className="font-bold text-foreground">┌─[ TELEMETRIA // CURRENT_WEEK ]</span>
+            <span className="font-bold text-foreground">┌─[ TELEMETRY // CURRENT_WEEK ]</span>
             {weeklyTelemetry.activeStreakWeeks > 0 && (
               <span className="text-accent font-bold tabular-nums">
-                STREAK: {weeklyTelemetry.activeStreakWeeks} SETT.
+                STREAK: {weeklyTelemetry.activeStreakWeeks} WEEKS
               </span>
             )}
           </div>
@@ -116,7 +135,7 @@ export function HistoryView({
             {/* Volume this week */}
             <div className="border border-border bg-secondary/30 p-1.5 rounded-[2px] text-center">
               <div className="text-[8px] font-mono text-muted-foreground uppercase font-bold">
-                TONNAGGIO
+                VOLUME
               </div>
               <div className="text-sm font-black font-mono text-accent mt-0.5 tabular-nums">
                 {formatTonnage(weeklyTelemetry.currentWeekVolume)}
@@ -139,26 +158,26 @@ export function HistoryView({
             {/* Total Completed Sets */}
             <div className="border border-border bg-secondary/30 p-1.5 rounded-[2px] text-center">
               <div className="text-[8px] font-mono text-muted-foreground uppercase font-bold">
-                SERIE TOT
+                TOTAL SETS
               </div>
               <div className="text-sm font-black font-mono text-foreground mt-0.5 tabular-nums">
                 {weeklyTelemetry.currentWeekSets}
               </div>
               <div className="text-[8px] text-muted-foreground/70 font-mono mt-0.5">
-                allenanti
+                working sets
               </div>
             </div>
 
             {/* Avg Duration */}
             <div className="border border-border bg-secondary/30 p-1.5 rounded-[2px] text-center">
               <div className="text-[8px] font-mono text-muted-foreground uppercase font-bold">
-                DURATA MED
+                AVG DURATION
               </div>
               <div className="text-sm font-black font-mono text-foreground mt-0.5 tabular-nums">
                 {weeklyTelemetry.avgDurationMinutes > 0 ? `${weeklyTelemetry.avgDurationMinutes}m` : '—'}
               </div>
               <div className="text-[8px] text-muted-foreground/70 font-mono mt-0.5">
-                a sessione
+                per session
               </div>
             </div>
           </div>
@@ -167,13 +186,13 @@ export function HistoryView({
           {weeklyTelemetry.muscleDistribution.length > 0 && (
             <div className="space-y-1 pt-1 border-t border-border/40">
               <div className="text-[9px] font-mono uppercase text-muted-foreground font-bold">
-                ┌─[ RIPARTIZIONE SERIE PER DISTRETTO (ULTIME 2 SETT.) ]
+                ┌─[ MUSCLE SET DISTRIBUTION (LAST 2 WEEKS) ]
               </div>
               <div className="space-y-1 font-mono text-[10px] pt-0.5">
                 {weeklyTelemetry.muscleDistribution.slice(0, 5).map((item) => (
                   <div key={item.muscleGroup} className="flex items-center justify-between text-muted-foreground">
                     <span className="w-16 truncate uppercase text-foreground/90 font-semibold text-[9px]">
-                      {MUSCLE_GROUPS_IT[item.muscleGroup as MuscleGroup] || item.muscleGroup}
+                      {MUSCLE_GROUPS_EN[item.muscleGroup as MuscleGroup] || item.muscleGroup}
                     </span>
                     <span className="text-accent font-black tracking-widest text-[9px] select-none mx-2">
                       {item.asciiBar}
@@ -190,7 +209,7 @@ export function HistoryView({
           {/* Activity Consistency Heatmap (Last 10 Weeks) */}
           <div className="space-y-1 pt-1 border-t border-border/40">
             <div className="flex items-center justify-between text-[9px] font-mono uppercase text-muted-foreground font-bold">
-              <span>┌─[ CONSISTENZA ATTIVITÀ // 10 SETTIMANE ]</span>
+              <span>┌─[ ACTIVITY CONSISTENCY // 10 WEEKS ]</span>
               <span className="text-foreground/70 tabular-nums">
                 {activityHeatmap.totalSessionsInPeriod} sess
               </span>
@@ -216,7 +235,7 @@ export function HistoryView({
                             ? 'bg-accent/20 text-accent font-black border border-accent/40'
                             : 'text-muted-foreground/30'
                         }`}
-                        title={`${day.dateStr}: ${day.count} sessioni`}
+                        title={`${day.dateStr}: ${day.count} sessions`}
                       >
                         {day.char}
                       </span>
@@ -225,9 +244,9 @@ export function HistoryView({
                 ))}
               </div>
               <div className="flex items-center justify-between text-[8px] font-mono text-muted-foreground/60 pt-1.5 border-t border-border/30 mt-1.5">
-                <span>· RIPOSO</span>
-                <span>░ 1 SESSIONE</span>
-                <span>▒ 2+ SESSIONI</span>
+                <span>· REST</span>
+                <span>░ 1 SESSION</span>
+                <span>▒ 2+ SESSIONS</span>
               </div>
             </div>
           </div>
@@ -240,7 +259,7 @@ export function HistoryView({
           <span className="text-accent font-bold mr-2 select-none">$ grep</span>
           <input
             type="text"
-            placeholder="data_o_esercizio..."
+            placeholder="date_or_exercise..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-7 w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/40 focus:outline-none"
@@ -252,10 +271,10 @@ export function HistoryView({
       {history.length === 0 ? (
         <div className="rounded-[2px] border border-dashed border-border bg-card/30 p-8 text-center space-y-1.5">
           <p className="text-xs font-mono font-bold text-muted-foreground uppercase">
-            NESSUNA_SESSIONE_REGISTRATA
+            NO_RECORDED_SESSIONS
           </p>
           <p className="text-[11px] font-mono text-muted-foreground/60">
-            Concludi e salva un allenamento per consultare qui lo storico dettagliato.
+            Complete and save a workout to inspect your logs and progression here.
           </p>
         </div>
       ) : (
@@ -326,13 +345,13 @@ export function HistoryView({
                 >
                   <div className="flex items-center gap-3">
                     <span>⏱ {formatDuration(durationSec)}</span>
-                    <span>{totalSets} serie</span>
+                    <span>{totalSets} sets</span>
                     <span className="text-foreground font-semibold">
                       {totalVolume.toLocaleString()}kg
                     </span>
                   </div>
                   <span className="text-[10px] text-muted-foreground/60">
-                    {workout.exercises.length} movimenti
+                    {workout.exercises.length} movements
                   </span>
                 </div>
 
@@ -346,7 +365,7 @@ export function HistoryView({
                     </span>
                     {comparison.durationDeltaMinutes !== 0 && (
                       <span className="text-[9px]">
-                        TEMPO: {comparison.durationDeltaMinutes > 0 ? `+${comparison.durationDeltaMinutes}m` : `${comparison.durationDeltaMinutes}m`}
+                        TIME: {comparison.durationDeltaMinutes > 0 ? `+${comparison.durationDeltaMinutes}m` : `${comparison.durationDeltaMinutes}m`}
                       </span>
                     )}
                   </div>
@@ -363,14 +382,14 @@ export function HistoryView({
                           <span className="text-accent/60 mr-1.5 select-none">{prefix}</span>
                           <span className="text-foreground">{ex.name}</span>
                           <span className="text-muted-foreground/60 text-[10px] ml-1">
-                            ({MUSCLE_GROUPS_IT[ex.muscleGroup as MuscleGroup] || ex.muscleGroup})
+                            ({MUSCLE_GROUPS_EN[ex.muscleGroup as MuscleGroup] || ex.muscleGroup})
                           </span>
                         </div>
                       );
                     })}
                     {workout.exercises.length > 3 && (
                       <div className="text-[10px] text-muted-foreground/60 pl-3">
-                        └─ +{workout.exercises.length - 3} altri movimenti...
+                        └─ +{workout.exercises.length - 3} more movements...
                       </div>
                     )}
                   </div>
@@ -392,7 +411,7 @@ export function HistoryView({
                               <div
                                 onClick={() => handleOpenExerciseHistory(ex.exerciseId, ex.name, ex.muscleGroup)}
                                 className="flex items-center gap-1.5 truncate cursor-pointer group"
-                                title="Tocca per aprire storico esercizio"
+                                title="Tap to open exercise history"
                               >
                                 <span className="text-accent select-none font-bold shrink-0">
                                   {treeSymbol}
@@ -402,11 +421,11 @@ export function HistoryView({
                                 </span>
                               </div>
                               <span className="text-[10px] text-muted-foreground uppercase shrink-0 tabular-nums font-semibold">
-                                [{completedSets.length} SERIE]
+                                [{completedSets.length} SETS]
                               </span>
                             </div>
 
-                            {/* Clean sets breakdown without borders: e.g. 80kg × 8 │ 80kg × 8 │ 85kg × 6 */}
+                            {/* Clean sets breakdown without borders */}
                             <div className="pl-4 text-[11px] text-foreground/90 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                               {completedSets.map((set, sIdx) => (
                                 <span key={set.id || sIdx} className="inline-flex items-center">
@@ -415,7 +434,7 @@ export function HistoryView({
                                 </span>
                               ))}
                               {completedSets.length === 0 && (
-                                <span className="text-muted-foreground/40 text-[10px]">— nessuna serie completata</span>
+                                <span className="text-muted-foreground/40 text-[10px]">— no completed sets</span>
                               )}
                             </div>
                           </div>
@@ -432,7 +451,7 @@ export function HistoryView({
                         onClick={() => onDeleteWorkout(workout.id)}
                         className="text-[10px] h-8 px-2 font-mono"
                       >
-                        [ ✕ ELIMINA ]
+                        [ ✕ DELETE ]
                       </Button>
 
                       <Button
@@ -442,7 +461,7 @@ export function HistoryView({
                         onClick={() => onStartFromTemplate(workout)}
                         className="text-[10px] h-8 px-3 font-mono font-bold"
                       >
-                        [ ↻ RIPETI_SESSIONE ]
+                        [ ↻ REPEAT WORKOUT ]
                       </Button>
                     </div>
                   </div>

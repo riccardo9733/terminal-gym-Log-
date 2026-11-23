@@ -19,7 +19,7 @@ import { workoutService } from './services/workoutService';
 import { exerciseService } from './services/exerciseService';
 import { routineService } from './services/routineService';
 import { getWeeklyTelemetry } from './services/statsService';
-import { formatTonnage } from './lib/asciiStats';
+import { MUSCLE_GROUPS_EN } from './data/default-exercises';
 import {
   WorkoutSession,
   WorkoutExercise,
@@ -180,7 +180,7 @@ export function App() {
   const handleSaveSessionAsRoutine = async (session: WorkoutSession) => {
     const created = await routineService.createRoutineFromSession(userId, session);
     await loadRoutines();
-    alert(`Scheda "${created.title}" salvata! La trovi nella tab SCHEDE.`);
+    alert(`Routine "${created.title}" saved! Find it in the ROUTINES tab.`);
   };
 
   // Update active workout
@@ -300,26 +300,13 @@ export function App() {
     setCurrentTab('workout');
   };
 
-  // Overall workout stats
-  const totalCompletedWorkouts = history.length;
-  const totalLifetimeVolume = history.reduce((acc, w) => {
-    return (
-      acc +
-      w.exercises.reduce((exAcc, ex) => {
-        return (
-          exAcc +
-          ex.sets
-            .filter((s) => s.completed)
-            .reduce((sAcc, s) => sAcc + s.weight * s.reps, 0)
-        );
-      }, 0)
-    );
-  }, 0);
-
   const weeklyTelemetry = useMemo(() => getWeeklyTelemetry(history), [history]);
 
-  // Latest completed session
+  // Latest completed session & Pre-workout quick metrics
   const lastSession = history.length > 0 ? history[0] : null;
+  const daysSinceLastWorkout = lastSession
+    ? Math.max(0, Math.floor((Date.now() - lastSession.startedAt) / (1000 * 60 * 60 * 24)))
+    : null;
   const lastSessionDurationSec = lastSession?.endedAt
     ? Math.max(0, Math.floor((lastSession.endedAt - lastSession.startedAt) / 1000))
     : 0;
@@ -392,55 +379,64 @@ export function App() {
             ) : (
               /* Idle Workout Launcher Screen */
               <div className="flex-1 flex flex-col space-y-3 px-3 pt-3 pb-24 font-mono">
-                {/* 1. Primary Empty Workout Action */}
-                <Button
-                  variant="primary"
-                  size="lg"
-                  onClick={handleStartEmptyWorkout}
-                  className="w-full text-xs font-mono font-bold tracking-wider h-11"
-                  title="Avvia sessione libera"
-                >
-                  [ ▶ AVVIA SESSIONE LIBERA ↵ ]
-                </Button>
-
-                {/* 2. Tiled Lifetime Telemetry Panes */}
+                {/* 1. Pre-workout Telemetry Quick Grid */}
                 <div className="grid grid-cols-2 gap-2">
                   <div className="border border-border bg-card p-2.5 rounded-[2px] space-y-1">
                     <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
-                      <span>┌─[ SESSIONI ]</span>
+                      <span>┌─[ LAST WORKOUT ]</span>
+                    </div>
+                    <div className="text-xl font-black font-mono text-foreground tabular-nums">
+                      {daysSinceLastWorkout === null
+                        ? 'NONE'
+                        : daysSinceLastWorkout === 0
+                        ? 'TODAY'
+                        : daysSinceLastWorkout === 1
+                        ? '1D AGO'
+                        : `${daysSinceLastWorkout}D AGO`}
+                    </div>
+                    <div className="text-[9px] text-muted-foreground/70 font-mono truncate">
+                      {lastSession ? formatDate(lastSession.startedAt).split(' ')[0] : 'No workouts recorded'}
+                    </div>
+                  </div>
+
+                  <div className="border border-border bg-card p-2.5 rounded-[2px] space-y-1">
+                    <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
+                      <span>┌─[ STREAK ]</span>
                       {weeklyTelemetry.currentWeekWorkouts > 0 && (
                         <span className="text-accent font-bold">7D: {weeklyTelemetry.currentWeekWorkouts}</span>
                       )}
                     </div>
-                    <div className="text-xl font-black font-mono text-foreground tabular-nums">
-                      {totalCompletedWorkouts}
-                    </div>
-                  </div>
-
-                  <div className="border border-border bg-card p-2.5 rounded-[2px] space-y-1">
-                    <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
-                      <span>┌─[ VOLUME ]</span>
-                      {weeklyTelemetry.currentWeekVolume > 0 && (
-                        <span className="text-accent font-bold">7D: {formatTonnage(weeklyTelemetry.currentWeekVolume)}</span>
-                      )}
-                    </div>
                     <div className="text-xl font-black font-mono text-accent tabular-nums">
-                      {formatTonnage(totalLifetimeVolume)}
+                      {weeklyTelemetry.activeStreakWeeks > 0 ? `${weeklyTelemetry.activeStreakWeeks}W` : '0W'}
+                    </div>
+                    <div className="text-[9px] text-muted-foreground/70 font-mono">
+                      {weeklyTelemetry.currentWeekWorkouts} sess. this week
                     </div>
                   </div>
                 </div>
 
-                {/* 3. Le Tue Schede (1-Tap Direct Launch) */}
+                {/* 2. Your Routines (1-Tap Direct Launch) */}
                 <AsciiBox
-                  title={`LE_TUE_SCHEDE (${routines.length})`}
+                  title={`YOUR_ROUTINES (${routines.length})`}
                   action={
-                    <button
-                      type="button"
-                      onClick={() => setCurrentTab('routines')}
-                      className="text-[10px] font-mono text-accent hover:underline flex items-center gap-0.5"
-                    >
-                      <span>[VEDI_TUTTE]</span>
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        variant="secondary"
+                        size="compact"
+                        onClick={handleStartEmptyWorkout}
+                        className="h-6 px-1.5 text-[10px] font-mono font-bold text-accent border-accent/40 hover:bg-accent/10 select-none"
+                        title="Start free / empty workout session"
+                      >
+                        [ + FREE SESSION ]
+                      </Button>
+                      <button
+                        type="button"
+                        onClick={() => setCurrentTab('routines')}
+                        className="text-[10px] font-mono text-muted-foreground hover:text-foreground flex items-center gap-0.5"
+                      >
+                        <span>[VIEW ALL]</span>
+                      </button>
+                    </div>
                   }
                 >
                   <div className="space-y-1.5">
@@ -456,13 +452,13 @@ export function App() {
                               {routine.title}
                             </span>
                             <span className="text-[10px] font-mono text-muted-foreground shrink-0">
-                              • {routine.exercises.length} es.
+                              • {routine.exercises.length} ex.
                             </span>
                           </div>
                         </div>
 
                         <span className="text-[10px] font-mono font-bold text-accent shrink-0 border border-accent/40 bg-accent/10 px-1.5 py-0.5 rounded-[2px] group-hover:bg-accent group-hover:text-background transition-colors">
-                          [ ▶ AVVIA ]
+                          [ ▶ START ]
                         </span>
                       </div>
                     ))}
@@ -476,34 +472,35 @@ export function App() {
                         }}
                         className="w-full py-3 rounded-[2px] border border-dashed border-border bg-secondary/20 text-xs font-mono text-muted-foreground hover:text-accent hover:border-accent transition-colors text-center"
                       >
-                        [ + CREA LA TUA PRIMA SCHEDA ]
+                        [ + CREATE YOUR FIRST ROUTINE ]
                       </button>
                     )}
                   </div>
                 </AsciiBox>
 
-                {/* 4. Ultima Sessione Svolta (con ASCII Tree) */}
+                {/* 3. Last Session Performed (with ASCII Tree) */}
                 {lastSession ? (
                   <AsciiBox
-                    title="ULTIMA_SESSIONE_SVOLTA"
-                    status={`[${formatDate(lastSession.startedAt).split(' ')[0]}]`}
+                    title="LAST_SESSION"
                     action={
                       <Button
                         variant="secondary"
                         size="compact"
                         onClick={() => handleStartFromHistoryTemplate(lastSession)}
                         className="text-[10px]"
-                        title="Ripeti gli stessi esercizi di questa sessione"
+                        title="Repeat exercises from this session"
                       >
-                        [ ↻ RIPETI ]
+                        [ ↻ REPEAT ]
                       </Button>
                     }
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs font-mono">
-                        <span className="font-bold text-foreground truncate max-w-[180px]">{lastSession.title}</span>
-                        <span className="text-[10px] text-muted-foreground tabular-nums">
-                          {lastSessionSetsCount} serie │ {lastSessionVolume.toLocaleString()}kg
+                        <span className="font-bold text-foreground truncate max-w-[190px]">
+                          {lastSession.title} · {formatDate(lastSession.startedAt).split(' ')[0]}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
+                          {lastSessionSetsCount} sets │ {lastSessionVolume.toLocaleString()}kg
                           {lastSessionDurationSec > 0 && ` │ ${formatDuration(lastSessionDurationSec)}`}
                         </span>
                       </div>
@@ -513,12 +510,13 @@ export function App() {
                         {lastSession.exercises.slice(0, 3).map((ex, idx, arr) => {
                           const isLast = idx === arr.length - 1 && lastSession.exercises.length <= 3;
                           const prefix = isLast ? '└─' : '├─';
+                          const muscleName = MUSCLE_GROUPS_EN[ex.muscleGroup as MuscleGroup] || ex.muscleGroup;
                           return (
                             <div key={ex.exerciseId + idx} className="truncate text-[11px]">
                               <span className="text-accent/70 select-none mr-1.5">{prefix}</span>
                               <span className="text-foreground">{ex.name}</span>
                               <span className="text-muted-foreground/60 text-[10px] ml-1">
-                                ({ex.muscleGroup})
+                                ({muscleName})
                               </span>
                             </div>
                           );
@@ -527,7 +525,7 @@ export function App() {
                           <div className="truncate text-[11px]">
                             <span className="text-accent/70 select-none mr-1.5">└─</span>
                             <span className="text-muted-foreground/80">
-                              +{lastSession.exercises.length - 3} altri movimenti
+                              +{lastSession.exercises.length - 3} more movements
                             </span>
                           </div>
                         )}
@@ -537,10 +535,10 @@ export function App() {
                 ) : (
                   <div className="rounded-[2px] border border-dashed border-border bg-card/30 p-6 text-center space-y-1">
                     <p className="text-xs font-mono font-bold text-muted-foreground uppercase">
-                      NESSUNA_SESSIONE_PRECEDENTE
+                      NO_PREVIOUS_SESSIONS
                     </p>
                     <p className="text-[10px] font-mono text-muted-foreground/60">
-                      I tuoi progressi e l&apos;ultima sessione completata compariranno qui.
+                      Your workout history and progression will appear here.
                     </p>
                   </div>
                 )}

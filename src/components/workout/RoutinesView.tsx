@@ -22,7 +22,7 @@ import {
 import { generateId } from '../../lib/utils';
 import { getRoutineAnalytics, RoutineAnalytics } from '../../services/statsService';
 import { formatDelta } from '../../lib/asciiStats';
-import { MUSCLE_GROUPS_IT } from '../../data/default-exercises';
+import { MUSCLE_GROUPS_EN } from '../../data/default-exercises';
 
 interface RoutinesViewProps {
   routines: WorkoutRoutine[];
@@ -92,7 +92,7 @@ export function RoutinesView({
         <div className="flex items-center gap-1.5">
           <span className="text-accent font-bold">&gt;</span>
           <h2 className="text-xs font-bold font-mono tracking-wider uppercase text-foreground">
-            SCHEDE // BLUEPRINTS ({routines.length})
+            ROUTINES // BLUEPRINTS ({routines.length})
           </h2>
         </div>
 
@@ -102,7 +102,7 @@ export function RoutinesView({
           onClick={onCreateNewRoutine}
           className="h-8 px-2.5 text-[10px] font-mono font-bold"
         >
-          [ + NUOVA_SCHEDA ]
+          [ + NEW ROUTINE ]
         </Button>
       </div>
 
@@ -112,7 +112,7 @@ export function RoutinesView({
           <span className="text-accent font-bold mr-2 select-none">$ grep</span>
           <input
             type="text"
-            placeholder="scheda_o_esercizio..."
+            placeholder="routine_or_exercise..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-7 w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/40 focus:outline-none"
@@ -125,10 +125,10 @@ export function RoutinesView({
       {routines.length === 0 && (
         <div className="rounded-[2px] border border-dashed border-border bg-card/30 p-8 text-center space-y-2">
           <p className="text-xs font-mono font-bold text-muted-foreground uppercase">
-            NESSUNA_SCHEDA_CREATA
+            NO_ROUTINES_FOUND
           </p>
           <p className="text-[11px] font-mono text-muted-foreground/60 max-w-xs mx-auto">
-            Crea la tua prima scheda preimpostata per iniziare ogni allenamento in 1 click.
+            Create your first workout routine to start each session in 1 click.
           </p>
           <Button
             variant="primary"
@@ -136,7 +136,7 @@ export function RoutinesView({
             onClick={onCreateNewRoutine}
             className="text-xs font-mono mt-2"
           >
-            [ + CREA_SCHEDA_ORA ]
+            [ + CREATE ROUTINE ]
           </Button>
         </div>
       )}
@@ -159,7 +159,7 @@ export function RoutinesView({
                     {routine.title}
                   </span>
                   <Badge variant="outline" className="text-[9px]">
-                    {`${routine.exercises.length} ES.`}
+                    {`${routine.exercises.length} EX.`}
                   </Badge>
                 </div>
               }
@@ -168,12 +168,12 @@ export function RoutinesView({
                   type="button"
                   onClick={() => setRoutineOptionsTarget(routine)}
                   className="h-6 px-1.5 rounded-[2px] border border-border bg-secondary/80 text-xs font-mono font-bold text-muted-foreground hover:text-foreground hover:border-accent transition-colors select-none"
-                  title="Opzioni scheda"
+                  title="Routine options"
                 >
                   [···]
                 </button>
               }
-              className="space-y-2.5 hover:border-accent/60 transition-colors"
+              className="space-y-2 hover:border-accent/60 transition-colors"
             >
               {routine.description && (
                 <p className="text-xs font-mono text-muted-foreground line-clamp-2">
@@ -185,7 +185,7 @@ export function RoutinesView({
               <div className="flex items-center justify-between flex-wrap gap-2 text-[10px] font-mono text-muted-foreground bg-secondary/20 p-1.5 rounded-[2px]">
                 <div className="flex items-center gap-2.5">
                   <span className="text-foreground font-semibold">
-                    {analytics?.plannedSetsTotal || 0} serie target
+                    {analytics?.plannedSetsTotal || 0} target sets
                   </span>
                   <span>REST: {routine.defaultRestSeconds ?? 90}s</span>
                 </div>
@@ -194,7 +194,7 @@ export function RoutinesView({
                   <div className="flex items-center gap-2 text-[10px] tabular-nums">
                     <span>EXEC: <strong className="text-foreground">{analytics.executionCount}x</strong></span>
                     {analytics.avgDurationMinutes > 0 && (
-                      <span>DURATA: ~{analytics.avgDurationMinutes}m</span>
+                      <span>AVG: ~{analytics.avgDurationMinutes}m</span>
                     )}
                     {analytics.tonnageProgressionDeltaPercent !== undefined && (
                       <span
@@ -212,28 +212,26 @@ export function RoutinesView({
                   </div>
                 ) : (
                   <span className="text-[9px] text-muted-foreground/60">
-                    NON ANCORA ESEGUITA
+                    NOT YET PERFORMED
                   </span>
                 )}
               </div>
 
-              {/* Muscle distribution compact pill list */}
+              {/* Muscle distribution compact inline text */}
               {analytics && analytics.plannedMuscleSplit.length > 0 && (
-                <div className="flex flex-wrap gap-1 items-center text-[9px] font-mono">
-                  <span className="text-muted-foreground text-[8px] uppercase font-bold mr-1 select-none">
+                <div className="text-[9px] font-mono text-muted-foreground truncate pt-0.5">
+                  <span className="text-foreground/70 uppercase font-bold mr-1.5 select-none">
                     SPLIT:
                   </span>
-                  {analytics.plannedMuscleSplit.map((split) => {
-                    const muscleLabel = MUSCLE_GROUPS_IT[split.muscleGroup as MuscleGroup] || split.muscleGroup;
-                    return (
-                      <span
-                        key={split.muscleGroup}
-                        className="border border-border/80 bg-secondary/40 px-1 py-0.5 rounded-[2px] text-muted-foreground"
-                      >
-                        <strong className="text-foreground uppercase">{muscleLabel}</strong> [{split.sets}s]
-                      </span>
-                    );
-                  })}
+                  <span>
+                    {analytics.plannedMuscleSplit
+                      .map((split) => {
+                        const muscleLabel =
+                          MUSCLE_GROUPS_EN[split.muscleGroup as MuscleGroup] || split.muscleGroup;
+                        return `${muscleLabel.toUpperCase()}:${split.sets}s`;
+                      })
+                      .join(' · ')}
+                  </span>
                 </div>
               )}
 
@@ -247,22 +245,22 @@ export function RoutinesView({
                   {isExpanded ? (
                     <>
                       <ChevronDown className="h-3.5 w-3.5" />
-                      <span>▾ Nascondi dettagli esercizi</span>
+                      <span>▾ Hide exercise details</span>
                     </>
                   ) : (
                     <>
                       <ChevronRight className="h-3.5 w-3.5" />
-                      <span>▸ Visualizza dettagli ({routine.exercises.length} movimenti)</span>
+                      <span>▸ Show details ({routine.exercises.length} movements)</span>
                     </>
                   )}
                 </button>
 
                 {isExpanded && (
                   <div className="pt-1.5 font-mono text-xs text-muted-foreground space-y-1 pl-1 border-l border-border/40 ml-1.5">
-                    {routine.exercises.map((ex, eIdx, arr) => {
-                      const isLast = eIdx === arr.length - 1;
+                    {routine.exercises.map((ex, eIdx) => {
+                      const isLast = eIdx === routine.exercises.length - 1;
                       const prefix = isLast ? '└─' : '├─';
-                      const muscleLabel = MUSCLE_GROUPS_IT[ex.muscleGroup as MuscleGroup] || ex.muscleGroup;
+                      const muscleLabel = MUSCLE_GROUPS_EN[ex.muscleGroup as MuscleGroup] || ex.muscleGroup;
                       return (
                         <div key={ex.exerciseId + eIdx} className="flex items-center justify-between text-[11px] truncate">
                           <div className="truncate pr-2">
@@ -284,15 +282,16 @@ export function RoutinesView({
                 )}
               </div>
 
-              {/* Primary Start Routine Action */}
-              <div className="pt-1">
+              {/* Start Routine Action: Secondary with accent border */}
+              <div className="pt-0.5">
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="default"
                   onClick={() => onStartRoutine(routine)}
-                  className="w-full text-xs font-mono font-bold tracking-wider h-11"
+                  className="w-full text-xs font-mono font-bold tracking-wider h-9 border-accent/60 text-accent hover:bg-accent/10 active:bg-accent/20"
+                  title="Start workout from this routine"
                 >
-                  [ ▶ AVVIA_SCHEDA ↵ ]
+                  [ ▶ START ROUTINE ↵ ]
                 </Button>
               </div>
             </AsciiBox>
@@ -308,10 +307,10 @@ export function RoutinesView({
         <DrawerContent className="max-h-[85dvh] font-mono">
           <DrawerHeader>
             <DrawerTitle className="font-mono text-sm uppercase">
-              {routineOptionsTarget?.title} // OPZIONI
+              {routineOptionsTarget?.title} // OPTIONS
             </DrawerTitle>
             <DrawerDescription className="font-mono text-xs">
-              {routineOptionsTarget?.exercises.length} ESERCIZI PREIMPOSTATI
+              {routineOptionsTarget?.exercises.length} PRESET EXERCISES
             </DrawerDescription>
           </DrawerHeader>
 
@@ -320,24 +319,24 @@ export function RoutinesView({
             {selectedTargetAnalytics && (
               <div className="border border-border bg-secondary/20 p-2.5 rounded-[2px] space-y-2">
                 <div className="text-[10px] font-mono font-bold uppercase text-foreground border-b border-border/40 pb-1">
-                  ┌─[ TELEMETRIA SCHEDA // BLUEPRINT METRICS ]
+                  ┌─[ ROUTINE TELEMETRY // BLUEPRINT METRICS ]
                 </div>
 
                 <div className="grid grid-cols-3 gap-1.5 text-center text-[10px]">
                   <div className="border border-border bg-card p-1.5 rounded-[2px]">
-                    <div className="text-[8px] text-muted-foreground uppercase">SERIE TOT</div>
+                    <div className="text-[8px] text-muted-foreground uppercase">TOTAL SETS</div>
                     <div className="text-xs font-black text-foreground tabular-nums">
                       {selectedTargetAnalytics.plannedSetsTotal}
                     </div>
                   </div>
                   <div className="border border-border bg-card p-1.5 rounded-[2px]">
-                    <div className="text-[8px] text-muted-foreground uppercase">ESECUZIONI</div>
+                    <div className="text-[8px] text-muted-foreground uppercase">EXECUTIONS</div>
                     <div className="text-xs font-black text-foreground tabular-nums">
                       {selectedTargetAnalytics.executionCount}x
                     </div>
                   </div>
                   <div className="border border-border bg-card p-1.5 rounded-[2px]">
-                    <div className="text-[8px] text-muted-foreground uppercase">DURATA MED</div>
+                    <div className="text-[8px] text-muted-foreground uppercase">AVG DURATION</div>
                     <div className="text-xs font-black text-foreground tabular-nums">
                       {selectedTargetAnalytics.avgDurationMinutes > 0
                         ? `${selectedTargetAnalytics.avgDurationMinutes}m`
@@ -350,19 +349,19 @@ export function RoutinesView({
                 {selectedTargetAnalytics.plannedMuscleSplit.length > 0 && (
                   <div className="space-y-1 pt-1">
                     <div className="text-[9px] text-muted-foreground font-bold uppercase">
-                      DISTRETTO MUSCOLARE TARGET
+                      TARGET MUSCLE DISTRIBUTION
                     </div>
                     <div className="space-y-1 text-[10px]">
                       {selectedTargetAnalytics.plannedMuscleSplit.map((s) => (
                         <div key={s.muscleGroup} className="flex items-center justify-between">
                           <span className="w-16 truncate uppercase text-foreground font-semibold text-[9px]">
-                            {s.muscleGroup}
+                            {MUSCLE_GROUPS_EN[s.muscleGroup as MuscleGroup] || s.muscleGroup}
                           </span>
                           <span className="text-accent font-black tracking-widest text-[9px] mx-1">
                             {s.asciiBar}
                           </span>
                           <span className="text-[9px] tabular-nums font-bold text-foreground">
-                            {s.sets} serie
+                            {s.sets} sets
                           </span>
                         </div>
                       ))}
@@ -387,7 +386,7 @@ export function RoutinesView({
                 className="w-full h-11 text-xs justify-start"
               >
                 <Edit2 className="mr-2 h-4 w-4" />
-                [ MODIFICA SCHEDA ]
+                [ EDIT ROUTINE ]
               </Button>
 
               <Button
@@ -403,7 +402,7 @@ export function RoutinesView({
                 className="w-full h-11 text-xs justify-start"
               >
                 <Copy className="mr-2 h-4 w-4" />
-                [ DUPLICA SCHEDA ]
+                [ DUPLICATE ROUTINE ]
               </Button>
 
               <Button
@@ -419,7 +418,7 @@ export function RoutinesView({
                 className="w-full h-11 text-xs justify-start text-destructive hover:bg-destructive/10"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
-                [ ✕ ELIMINA SCHEDA ]
+                [ ✕ DELETE ROUTINE ]
               </Button>
             </div>
           </DrawerBody>
@@ -430,7 +429,7 @@ export function RoutinesView({
               variant="outline"
               onClick={() => setRoutineOptionsTarget(null)}
             >
-              [ CHIUDI ]
+              [ CLOSE ]
             </Button>
           </DrawerFooter>
         </DrawerContent>

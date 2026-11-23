@@ -1,5 +1,16 @@
 import { DefaultExercise, MuscleGroup } from '../types/workout';
 
+export const MUSCLE_GROUPS_EN: Record<MuscleGroup, string> = {
+  chest: 'Chest',
+  back: 'Back',
+  legs: 'Legs',
+  shoulders: 'Shoulders',
+  arms: 'Arms',
+  core: 'Core',
+  conditioning: 'Cardio',
+  other: 'Other',
+};
+
 export const MUSCLE_GROUPS_IT: Record<MuscleGroup, string> = {
   chest: 'Petto',
   back: 'Dorso',
@@ -12,13 +23,13 @@ export const MUSCLE_GROUPS_IT: Record<MuscleGroup, string> = {
 };
 
 export const MUSCLE_FILTER_OPTIONS: { label: string; value: MuscleGroup | 'all' }[] = [
-  { label: 'TUTTI', value: 'all' },
-  { label: 'PETTO', value: 'chest' },
-  { label: 'DORSO', value: 'back' },
-  { label: 'GAMBE', value: 'legs' },
-  { label: 'SPALLE', value: 'shoulders' },
-  { label: 'BRACCIA', value: 'arms' },
-  { label: 'ADDOME', value: 'core' },
+  { label: 'ALL', value: 'all' },
+  { label: 'CHEST', value: 'chest' },
+  { label: 'BACK', value: 'back' },
+  { label: 'LEGS', value: 'legs' },
+  { label: 'SHOULDERS', value: 'shoulders' },
+  { label: 'ARMS', value: 'arms' },
+  { label: 'CORE', value: 'core' },
   { label: 'CARDIO', value: 'conditioning' },
 ];
 

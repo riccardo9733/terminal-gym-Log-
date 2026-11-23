@@ -11,7 +11,7 @@ import { Badge } from '../ui/badge';
 import { formatDate } from '../../lib/utils';
 import { ExerciseHistorySummary } from '../../services/exerciseHistoryService';
 import { generateAsciiSparkline, formatDelta, formatTonnage } from '../../lib/asciiStats';
-import { MUSCLE_GROUPS_IT } from '../../data/default-exercises';
+import { MUSCLE_GROUPS_EN } from '../../data/default-exercises';
 import { MuscleGroup } from '../../types/workout';
 
 interface ExerciseHistoryDrawerProps {
@@ -61,7 +61,7 @@ export function ExerciseHistoryDrawer({
               {exerciseName}
             </DrawerTitle>
             <Badge variant="outline" className="text-[9px] uppercase font-bold">
-              {MUSCLE_GROUPS_IT[muscleGroup as MuscleGroup] || muscleGroup}
+              {MUSCLE_GROUPS_EN[muscleGroup as MuscleGroup] || muscleGroup}
             </Badge>
           </div>
           <p className="text-[10px] font-mono text-muted-foreground mt-0.5">

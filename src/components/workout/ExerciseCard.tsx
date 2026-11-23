@@ -21,7 +21,7 @@ import {
   DrawerFooter,
 } from '../ui/drawer';
 import { generateId, cn } from '../../lib/utils';
-import { MUSCLE_GROUPS_IT } from '../../data/default-exercises';
+import { MUSCLE_GROUPS_EN } from '../../data/default-exercises';
 
 interface ExerciseCardProps {
   exerciseIndex: number;
@@ -179,7 +179,7 @@ export function ExerciseCard({
               {cleanExerciseName}
             </span>
             <Badge variant="outline" className="text-[9px] uppercase font-bold text-muted-foreground border-border/80">
-              {MUSCLE_GROUPS_IT[exercise.muscleGroup] || exercise.muscleGroup}
+              {MUSCLE_GROUPS_EN[exercise.muscleGroup] || exercise.muscleGroup}
             </Badge>
           </div>
         }

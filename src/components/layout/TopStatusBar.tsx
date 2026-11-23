@@ -67,9 +67,9 @@ export function TopStatusBar({
               type="button"
               onClick={onFinishWorkout}
               className="h-6 px-2 rounded-[2px] bg-accent text-background font-mono text-[11px] font-black hover:opacity-90 active:scale-95 transition-all select-none tracking-wider"
-              title="Termina sessione di allenamento"
+              title="Finish workout session"
             >
-              [ FINE ]
+              [ FINISH ]
             </button>
           )}
 

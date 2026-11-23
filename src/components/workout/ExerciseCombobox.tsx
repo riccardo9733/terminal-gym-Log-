@@ -18,6 +18,7 @@ import { Button } from '../ui/button';
 import {
   DEFAULT_EXERCISES,
   MUSCLE_FILTER_OPTIONS,
+  MUSCLE_GROUPS_EN,
   MUSCLE_GROUPS_IT,
 } from '../../data/default-exercises';
 import { UserExerciseMeta, MuscleGroup } from '../../types/workout';
@@ -248,11 +249,11 @@ export function ExerciseCombobox({
         <DrawerHeader className="p-3 border-b border-border">
           <DrawerTitle className="text-xs font-mono tracking-wider uppercase text-foreground flex items-center justify-between">
             <span>
-              &gt; {multiSelect ? 'SELEZIONA_ESERCIZI_MULTIPLI' : 'SELEZIONA_O_CREA_ESERCIZIO'}
+              &gt; {multiSelect ? 'SELECT_MULTIPLE_EXERCISES' : 'SELECT_OR_CREATE_EXERCISE'}
             </span>
             {multiSelect && batchSelected.size > 0 && (
               <Badge variant="accent" className="text-[10px] tabular-nums font-bold">
-                {batchSelected.size} SCELTI
+                {batchSelected.size} SELECTED
               </Badge>
             )}
           </DrawerTitle>
@@ -277,7 +278,7 @@ export function ExerciseCombobox({
 
         <Command className="flex-1 overflow-hidden border-0" shouldFilter={false}>
           <CommandInput
-            placeholder="Cerca esercizio (es. Panca, Lat, Squat, Spinte 30)..."
+            placeholder="Search exercise (e.g. Bench Press, Squat, Shoulder Press)..."
             value={searchQuery}
             onValueChange={setSearchQuery}
           />
@@ -293,10 +294,10 @@ export function ExerciseCombobox({
                 >
                   <div className="flex items-center gap-2">
                     <Plus className="h-4 w-4" strokeWidth={2} />
-                    <span className="font-bold">[ + CREA &quot;{searchQuery.trim()}&quot; ]</span>
+                    <span className="font-bold">[ + CREATE &quot;{searchQuery.trim()}&quot; ]</span>
                   </div>
                   <Badge variant="accent" className="text-[9px]">
-                    NUOVO
+                    NEW
                   </Badge>
                 </button>
               </div>
@@ -304,14 +305,14 @@ export function ExerciseCombobox({
 
             {filteredList.length === 0 && !searchQuery.trim() ? (
               <div className="py-6 text-center text-xs text-muted-foreground font-mono">
-                Nessun esercizio trovato per questo gruppo muscolare.
+                No exercises found for this muscle group.
               </div>
             ) : (
-              <CommandGroup heading={`RISULTATI (${filteredList.length})`}>
+              <CommandGroup heading={`RESULTS (${filteredList.length})`}>
                 {filteredList.map((item) => {
                   const isBatchChosen = batchSelected.has(item.id);
                   const isAlreadyInSheet = alreadySelectedIds.includes(item.id);
-                  const muscleIt = MUSCLE_GROUPS_IT[item.muscleGroup] || item.muscleGroup;
+                  const muscleEn = MUSCLE_GROUPS_EN[item.muscleGroup] || item.muscleGroup;
 
                   return (
                     <CommandItem
@@ -335,19 +336,19 @@ export function ExerciseCombobox({
                               isBatchChosen ? 'text-accent' : 'text-foreground'
                             }`}
                           >
-                            {item.nameIt || item.name}
+                            {item.name}
                           </span>
                           {item.isCustom && (
                             <span className="text-warning text-[10px] font-bold">[CUSTOM]</span>
                           )}
                           {isAlreadyInSheet && (
                             <span className="text-[9px] text-muted-foreground/60 font-mono">
-                              [IN SCHEDA]
+                              [IN ROUTINE]
                             </span>
                           )}
                         </div>
                         <span className="text-[10px] text-muted-foreground truncate">
-                          {item.nameIt ? `${item.name} • ${muscleIt}` : muscleIt}
+                          {item.nameIt ? `${item.nameIt} • ${muscleEn}` : muscleEn}
                         </span>
                       </div>
 
@@ -373,7 +374,7 @@ export function ExerciseCombobox({
                             ) : (
                               <>
                                 <Plus className="h-3 w-3" />
-                                <span>AGGIUNGI</span>
+                                <span>ADD</span>
                               </>
                             )}
                           </button>
@@ -385,7 +386,7 @@ export function ExerciseCombobox({
                               </span>
                             )}
                             <Badge variant="outline" className="text-[9px] uppercase font-bold">
-                              {muscleIt.substring(0, 4)}
+                              {muscleEn.substring(0, 4)}
                             </Badge>
                           </>
                         )}
@@ -402,7 +403,7 @@ export function ExerciseCombobox({
         {multiSelect && (
           <div className="p-3 border-t border-border bg-card flex items-center justify-between gap-2">
             <div className="text-xs font-mono text-muted-foreground">
-              Selezionati:{' '}
+              Selected:{' '}
               <span className="text-accent font-bold tabular-nums">
                 {batchSelected.size}
               </span>
@@ -414,7 +415,7 @@ export function ExerciseCombobox({
                 onClick={() => onOpenChange(false)}
                 className="text-xs font-mono"
               >
-                [ CHIUDI ]
+                [ CLOSE ]
               </Button>
               <Button
                 variant="primary"
@@ -423,7 +424,7 @@ export function ExerciseCombobox({
                 onClick={handleConfirmBatch}
                 className="font-mono text-xs font-bold"
               >
-                [ ✓ AGGIUNGI ({batchSelected.size}) ESERCIZI ↵ ]
+                [ ✓ ADD ({batchSelected.size}) EXERCISES ↵ ]
               </Button>
             </div>
           </div>

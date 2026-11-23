@@ -26,7 +26,7 @@ import {
 import { ExerciseCombobox, SelectedExerciseItem } from './ExerciseCombobox';
 import { generateId } from '../../lib/utils';
 import { INITIAL_DEFAULT_ROUTINES } from '../../services/routineService';
-import { MUSCLE_GROUPS_IT } from '../../data/default-exercises';
+import { MUSCLE_GROUPS_EN } from '../../data/default-exercises';
 
 interface RoutineEditorModalProps {
   open: boolean;
@@ -157,7 +157,7 @@ export function RoutineEditorModal({
   };
 
   const handleApplyTemplate = (template: WorkoutRoutine) => {
-    if (!title.trim() || title === 'NUOVA_SCHEDA') {
+    if (!title.trim() || title === 'NEW_ROUTINE' || title === 'NUOVA_SCHEDA') {
       setTitle(template.title);
     }
     if (!description.trim()) {
@@ -190,7 +190,7 @@ export function RoutineEditorModal({
         <DrawerContent className="max-h-[92dvh] font-mono">
           <DrawerHeader>
             <DrawerTitle>
-              {routineToEdit ? '&gt; MODIFICA_SCHEDA' : '&gt; CREA_NUOVA_SCHEDA'}
+              {routineToEdit ? '> EDIT_ROUTINE' : '> CREATE_NEW_ROUTINE'}
             </DrawerTitle>
           </DrawerHeader>
 
@@ -201,10 +201,10 @@ export function RoutineEditorModal({
                 <Layers className="h-4 w-4 text-accent shrink-0" />
                 <div className="min-w-0">
                   <div className="text-[11px] font-bold text-accent font-mono truncate">
-                    CLONA DA TEMPLATE PREDEFINITO
+                    CLONE FROM PRESET TEMPLATE
                   </div>
                   <div className="text-[9px] text-muted-foreground font-mono truncate">
-                    Carica Scheda A, B, C o split Push/Pull/Legs in 1 tap
+                    Load split templates (Push, Pull, Legs, Upper, Lower) in 1 tap
                   </div>
                 </div>
               </div>
@@ -215,18 +215,18 @@ export function RoutineEditorModal({
                 onClick={() => setTemplatesDrawerOpen(true)}
                 className="h-7 px-2 border-accent/50 text-accent hover:bg-accent hover:text-background text-[10px] font-mono font-bold shrink-0"
               >
-                [ SCEGLI ]
+                [ CHOOSE ]
               </Button>
             </div>
 
             {/* Title */}
             <div>
               <label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1 font-semibold">
-                NOME_SCHEDA *
+                ROUTINE_NAME *
               </label>
               <input
                 type="text"
-                placeholder="es. SCHEDA_A o GAMBE_&_ADDOME"
+                placeholder="e.g. UPPER_A or LEGS_&_CORE"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="h-10 w-full rounded-[2px] border border-input bg-card px-3 text-sm font-mono text-foreground focus:border-accent focus:outline-none"
@@ -236,11 +236,11 @@ export function RoutineEditorModal({
             {/* Description */}
             <div>
               <label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1 font-semibold">
-                NOTE / DESCRIZIONE
+                DESCRIPTION (OPTIONAL)
               </label>
               <input
                 type="text"
-                placeholder="es. Focus ipertrofia, recupero 90s"
+                placeholder="e.g. Hypertrophy focus, 90s rest"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className="h-9 w-full rounded-[2px] border border-input bg-card px-3 text-xs font-mono text-foreground focus:border-accent focus:outline-none"
@@ -252,7 +252,7 @@ export function RoutineEditorModal({
               <div className="flex items-center justify-between">
                 <label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1.5">
                   <Timer className="h-3.5 w-3.5 text-warning" />
-                  <span>RECUPERO_PREDEFINITO_SCHEDA</span>
+                  <span>DEFAULT_ROUTINE_REST</span>
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -290,7 +290,7 @@ export function RoutineEditorModal({
             {/* Exercises List */}
             <div className="space-y-2 pt-1">
               <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
-                <span>ESERCIZI IN SCHEDA ({exercises.length})</span>
+                <span>EXERCISES IN ROUTINE ({exercises.length})</span>
                 <span className="text-[9px] text-muted-foreground/70 font-mono">
                   (Rest = {defaultRestSeconds}s)
                 </span>
@@ -299,16 +299,16 @@ export function RoutineEditorModal({
               {exercises.length === 0 && (
                 <div className="rounded-[2px] border border-dashed border-border/80 bg-secondary/20 p-5 text-center space-y-1.5">
                   <p className="text-xs font-mono font-bold text-muted-foreground">
-                    NESSUN ESERCIZIO AGGIUNTO
+                    NO_EXERCISES_ADDED
                   </p>
                   <p className="text-[10px] font-mono text-muted-foreground/60 max-w-xs mx-auto">
-                    Tocca il pulsante qui sotto per selezionare uno o più esercizi (anche da gruppi muscolari diversi contemporaneamente).
+                    Tap the button below to pick one or more exercises for this routine.
                   </p>
                 </div>
               )}
 
               {exercises.map((ex, idx) => {
-                const muscleIt = MUSCLE_GROUPS_IT[ex.muscleGroup] || ex.muscleGroup;
+                const muscleEn = MUSCLE_GROUPS_EN[ex.muscleGroup] || ex.muscleGroup;
                 return (
                   <div
                     key={ex.exerciseId + idx}
@@ -323,7 +323,7 @@ export function RoutineEditorModal({
                           {ex.name}
                         </span>
                         <Badge variant="outline" className="text-[8px] py-0 px-1 border-border uppercase">
-                          {muscleIt.substring(0, 4)}
+                          {muscleEn.substring(0, 4)}
                         </Badge>
                       </div>
 
@@ -427,21 +427,21 @@ export function RoutineEditorModal({
                 className="w-full border-dashed border-border text-xs font-mono text-accent hover:border-accent h-10"
               >
                 <Plus className="mr-1.5 h-3.5 w-3.5" />
-                [ + AGGIUNGI_ESERCIZI_A_SCHEDA ]
+                [ + ADD_EXERCISES_TO_ROUTINE ]
               </Button>
             </div>
           </DrawerBody>
 
           <DrawerFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              [ ANNULLA ]
+              [ CANCEL ]
             </Button>
             <Button
               variant="primary"
               onClick={handleSave}
               disabled={!title.trim() || exercises.length === 0}
             >
-              [ ✓ SALVA_SCHEDA ↵ ]
+              [ ✓ SAVE_ROUTINE ↵ ]
             </Button>
           </DrawerFooter>
         </DrawerContent>
@@ -475,11 +475,11 @@ export function RoutineEditorModal({
       <Drawer open={templatesDrawerOpen} onOpenChange={setTemplatesDrawerOpen}>
         <DrawerContent className="max-h-[85dvh] font-mono">
           <DrawerHeader>
-            <DrawerTitle>&gt; SCEGLI_SCHEDA_PREDEFINITA_DA_CLONARE</DrawerTitle>
+            <DrawerTitle>&gt; CHOOSE_DEFAULT_TEMPLATE_TO_CLONE</DrawerTitle>
           </DrawerHeader>
           <DrawerBody className="space-y-2.5">
             <p className="text-[11px] font-mono text-muted-foreground pb-1">
-              Scegli una scheda preimpostata per caricare automaticamente esercizi, serie, ripetizioni e tempi di recupero. Potrai poi modificarla liberamente.
+              Select a preset routine template to populate exercises, sets, reps and rest times. You can edit it freely.
             </p>
             {ALL_TEMPLATES.map((tpl) => (
               <div
@@ -492,7 +492,7 @@ export function RoutineEditorModal({
                     {tpl.title}
                   </span>
                   <Badge variant="outline" className="text-[9px]">
-                    {tpl.exercises.length} ESERCIZI
+                    {tpl.exercises.length} EXERCISES
                   </Badge>
                 </div>
                 {tpl.description && (
@@ -511,7 +511,7 @@ export function RoutineEditorModal({
                   ))}
                   {tpl.exercises.length > 4 && (
                     <span className="text-[9px] font-mono text-muted-foreground/60">
-                      +{tpl.exercises.length - 4} altri
+                      +{tpl.exercises.length - 4} more
                     </span>
                   )}
                 </div>
@@ -520,7 +520,7 @@ export function RoutineEditorModal({
           </DrawerBody>
           <DrawerFooter>
             <Button variant="outline" onClick={() => setTemplatesDrawerOpen(false)}>
-              [ ANNULLA ]
+              [ CANCEL ]
             </Button>
           </DrawerFooter>
         </DrawerContent>
