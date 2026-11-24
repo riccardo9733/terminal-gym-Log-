@@ -69,6 +69,8 @@ export interface WorkoutRoutine {
   lastPerformedAt?: number;
 }
 
+export type RoutineFinishAction = 'update' | 'create';
+
 export interface UserExerciseMeta {
   id: string;              // Canonical slug
   name: string;

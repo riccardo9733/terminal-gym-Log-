@@ -3,7 +3,7 @@ import {
   Plus,
   Dumbbell,
 } from 'lucide-react';
-import { WorkoutSession, WorkoutExercise, WorkoutSet, UserExerciseMeta, MuscleGroup } from '../../types/workout';
+import { WorkoutSession, WorkoutExercise, WorkoutSet, UserExerciseMeta, MuscleGroup, WorkoutRoutine, RoutineFinishAction } from '../../types/workout';
 import { ExerciseCard } from './ExerciseCard';
 import { RestTimer } from './RestTimer';
 import { ExerciseCombobox } from './ExerciseCombobox';
@@ -21,14 +21,16 @@ import {
 import { generateId, formatDuration } from '../../lib/utils';
 import { useRestTimer } from '../../hooks/useRestTimer';
 import { getExerciseHistory, ExerciseHistorySummary } from '../../services/exerciseHistoryService';
+import { isRoutineModified } from '../../services/routineService';
 import { formatTonnage } from '../../lib/asciiStats';
 
 interface ActiveWorkoutProps {
   session: WorkoutSession;
+  activeRoutine?: WorkoutRoutine | null;
   userExercises: Record<string, UserExerciseMeta>;
   history?: WorkoutSession[];
   onUpdateSession: (updated: WorkoutSession) => void;
-  onFinishSession: (session: WorkoutSession, saveAsRoutine?: boolean) => void;
+  onFinishSession: (session: WorkoutSession, routineAction?: RoutineFinishAction) => void;
   onCancelSession: () => void;
   onCreateCustomExercise: (name: string, muscleGroup: MuscleGroup) => void;
   onRecordSetPR: (exercise: WorkoutExercise, set: WorkoutSet) => void;
@@ -39,6 +41,7 @@ interface ActiveWorkoutProps {
 
 export function ActiveWorkout({
   session,
+  activeRoutine,
   userExercises,
   history,
   onUpdateSession,
@@ -53,7 +56,20 @@ export function ActiveWorkout({
   const [comboboxOpen, setComboboxOpen] = useState(false);
   const [showFinishConfirm, setShowFinishConfirm] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [saveAsRoutineCheck, setSaveAsRoutineCheck] = useState(false);
+  const [updateRoutineCheck, setUpdateRoutineCheck] = useState(false);
+  const [saveAsNewRoutineCheck, setSaveAsNewRoutineCheck] = useState(false);
+
+  // Check if session was started from an existing routine and if it was modified
+  const isRoutineSession = Boolean(session.routineId && activeRoutine);
+  const hasRoutineModifications = isRoutineSession && activeRoutine ? isRoutineModified(activeRoutine, session) : false;
+
+  // Reset checkboxes when finish modal opens
+  useEffect(() => {
+    if (showFinishConfirm) {
+      setUpdateRoutineCheck(false);
+      setSaveAsNewRoutineCheck(false);
+    }
+  }, [showFinishConfirm]);
 
   // Register external finish trigger (e.g. from TopStatusBar)
   useEffect(() => {
@@ -322,21 +338,81 @@ export function ActiveWorkout({
           </DrawerHeader>
 
           <DrawerBody className="space-y-3">
-            {/* ASCII Toggle to also save as routine */}
-            <div
-              onClick={() => setSaveAsRoutineCheck(!saveAsRoutineCheck)}
-              className="rounded-[2px] border border-border bg-secondary/40 p-3 cursor-pointer select-none space-y-1 hover:border-accent transition-colors"
-            >
-              <div className="flex items-center gap-2 text-xs font-mono text-foreground font-bold">
-                <span className={`font-mono text-sm font-bold ${saveAsRoutineCheck ? 'text-accent' : 'text-muted-foreground'}`}>
-                  {saveAsRoutineCheck ? '[x]' : '[ ]'}
-                </span>
-                <span>SALVA_ANCHE_COME_SCHEDA_RIUTILIZZABILE</span>
+            {isRoutineSession && activeRoutine ? (
+              hasRoutineModifications ? (
+                /* Routine modified: Ask if user wants to UPDATE existing routine */
+                <div className="space-y-2">
+                  <div
+                    onClick={() => {
+                      const next = !updateRoutineCheck;
+                      setUpdateRoutineCheck(next);
+                      if (next) setSaveAsNewRoutineCheck(false);
+                    }}
+                    className={`rounded-[2px] border p-3 cursor-pointer select-none space-y-1 transition-colors ${
+                      updateRoutineCheck
+                        ? 'border-accent bg-accent/10'
+                        : 'border-border bg-secondary/40 hover:border-accent/60'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 text-xs font-mono text-foreground font-bold">
+                      <span className={`font-mono text-sm font-bold ${updateRoutineCheck ? 'text-accent' : 'text-muted-foreground'}`}>
+                        {updateRoutineCheck ? '[x]' : '[ ]'}
+                      </span>
+                      <span>AGGIORNA_SCHEDA_ESISTENTE</span>
+                    </div>
+                    <p className="text-[10px] font-mono text-muted-foreground pl-6">
+                      La scheda &quot;{activeRoutine.title}&quot; è stata modificata. Spunta per aggiornarla con gli esercizi e le serie di questa sessione.
+                    </p>
+                  </div>
+
+                  {!updateRoutineCheck && (
+                    <div
+                      onClick={() => setSaveAsNewRoutineCheck(!saveAsNewRoutineCheck)}
+                      className={`rounded-[2px] border p-2.5 cursor-pointer select-none space-y-1 transition-colors ${
+                        saveAsNewRoutineCheck
+                          ? 'border-accent bg-accent/10'
+                          : 'border-dashed border-border/60 bg-transparent hover:border-accent/50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
+                        <span className={`font-mono text-xs font-bold ${saveAsNewRoutineCheck ? 'text-accent' : 'text-muted-foreground'}`}>
+                          {saveAsNewRoutineCheck ? '[x]' : '[ ]'}
+                        </span>
+                        <span className="text-[11px]">Oppure salva come nuova scheda separata</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                /* Routine NOT modified: Inform user routine is unchanged, no confusing routine creation prompt */
+                <div className="rounded-[2px] border border-border/40 bg-secondary/20 p-2.5 flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-muted-foreground">SCHEDA:</span>
+                  <span className="text-foreground font-bold">
+                    {activeRoutine.title} <span className="text-accent font-normal">(invariata)</span>
+                  </span>
+                </div>
+              )
+            ) : (
+              /* Free workout (not started from a routine): Option to save as new routine */
+              <div
+                onClick={() => setSaveAsNewRoutineCheck(!saveAsNewRoutineCheck)}
+                className={`rounded-[2px] border p-3 cursor-pointer select-none space-y-1 transition-colors ${
+                  saveAsNewRoutineCheck
+                    ? 'border-accent bg-accent/10'
+                    : 'border-border bg-secondary/40 hover:border-accent/60'
+                }`}
+              >
+                <div className="flex items-center gap-2 text-xs font-mono text-foreground font-bold">
+                  <span className={`font-mono text-sm font-bold ${saveAsNewRoutineCheck ? 'text-accent' : 'text-muted-foreground'}`}>
+                    {saveAsNewRoutineCheck ? '[x]' : '[ ]'}
+                  </span>
+                  <span>SALVA_COME_NUOVA_SCHEDA</span>
+                </div>
+                <p className="text-[10px] font-mono text-muted-foreground pl-6">
+                  Verrà creata una scheda preimpostata &quot;{session.title.replace(/_\d{4}-\d{2}-\d{2}/, '')}&quot; per riutilizzarla nei prossimi allenamenti.
+                </p>
               </div>
-              <p className="text-[10px] font-mono text-muted-foreground pl-6">
-                Verrà creata una scheda preimpostata &quot;{session.title.replace(/_\d{4}-\d{2}-\d{2}/, '')}&quot; per riutilizzarla nei prossimi allenamenti.
-              </p>
-            </div>
+            )}
           </DrawerBody>
 
           <DrawerFooter>
@@ -347,13 +423,20 @@ export function ActiveWorkout({
               variant="primary"
               onClick={() => {
                 setShowFinishConfirm(false);
+                const routineAction: RoutineFinishAction | undefined =
+                  isRoutineSession && hasRoutineModifications && updateRoutineCheck
+                    ? 'update'
+                    : saveAsNewRoutineCheck
+                    ? 'create'
+                    : undefined;
+
                 onFinishSession(
                   {
                     ...session,
                     status: 'completed',
                     endedAt: Date.now(),
                   },
-                  saveAsRoutineCheck
+                  routineAction
                 );
               }}
             >

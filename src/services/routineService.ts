@@ -321,6 +321,45 @@ export const routineService = {
     return newRoutine;
   },
 
+  // Update an existing routine from session data
+  async updateRoutineFromSession(
+    userId: string,
+    routineId: string,
+    session: WorkoutSession
+  ): Promise<WorkoutRoutine | null> {
+    const existingList = await this.getRoutines(userId);
+    const routine = existingList.find((r) => r.id === routineId);
+    if (!routine) return null;
+
+    const updatedRoutine: WorkoutRoutine = {
+      ...routine,
+      defaultRestSeconds: session.defaultRestSeconds || routine.defaultRestSeconds || 90,
+      updatedAt: Date.now(),
+      lastPerformedAt: session.startedAt,
+      exercises: session.exercises.map((ex) => {
+        const lastCompletedSet = [...ex.sets].reverse().find((s) => s.completed) || ex.sets[0];
+        return {
+          exerciseId: ex.exerciseId,
+          name: ex.name,
+          muscleGroup: ex.muscleGroup,
+          targetSets: Math.max(1, ex.sets.length),
+          defaultWeight: lastCompletedSet ? lastCompletedSet.weight : 0,
+          defaultReps: lastCompletedSet ? lastCompletedSet.reps : 8,
+          restSeconds: ex.restSeconds ?? routine.defaultRestSeconds ?? 90,
+          notes: ex.notes,
+          setsTemplate: ex.sets.map((s) => ({
+            reps: s.reps,
+            weight: s.weight,
+            isWarmup: s.isWarmup ?? false,
+          })),
+        };
+      }),
+    };
+
+    await this.saveRoutine(userId, updatedRoutine);
+    return updatedRoutine;
+  },
+
   // Instantiate an active session from a routine
   createSessionFromRoutine(
     routine: WorkoutRoutine,
@@ -374,3 +413,52 @@ export const routineService = {
     };
   },
 };
+
+/**
+ * Checks if an active workout session has structurally or configurationally diverged
+ * from the baseline routine template (exercises added/removed/reordered, sets count changed,
+ * exercise notes changed, rest seconds changed, or warmup designations altered).
+ */
+export function isRoutineModified(routine: WorkoutRoutine, session: WorkoutSession): boolean {
+  if (routine.exercises.length !== session.exercises.length) {
+    return true;
+  }
+
+  for (let i = 0; i < routine.exercises.length; i++) {
+    const re = routine.exercises[i];
+    const se = session.exercises[i];
+
+    // Different exercise or exercise sequence altered
+    if (re.exerciseId !== se.exerciseId) {
+      return true;
+    }
+
+    // Number of sets modified
+    const expectedSets = re.setsTemplate?.length ?? re.targetSets ?? 4;
+    if (se.sets.length !== expectedSets) {
+      return true;
+    }
+
+    // Notes changed
+    if ((re.notes || '').trim() !== (se.notes || '').trim()) {
+      return true;
+    }
+
+    // Rest seconds customized differently
+    if (re.restSeconds && se.restSeconds && re.restSeconds !== se.restSeconds) {
+      return true;
+    }
+
+    // Set structure changed (e.g. warmup designation)
+    if (re.setsTemplate) {
+      for (let s = 0; s < se.sets.length; s++) {
+        const st = re.setsTemplate[s];
+        if (st && Boolean(st.isWarmup) !== Boolean(se.sets[s].isWarmup)) {
+          return true;
+        }
+      }
+    }
+  }
+
+  return false;
+}

@@ -27,6 +27,7 @@ import {
   WorkoutRoutine,
   UserExerciseMeta,
   MuscleGroup,
+  RoutineFinishAction,
 } from './types/workout';
 import { generateId, formatDate, formatDuration } from './lib/utils';
 
@@ -190,7 +191,10 @@ export function App() {
   };
 
   // Finish active session
-  const handleFinishSession = async (finished: WorkoutSession, saveAsRoutine = false) => {
+  const handleFinishSession = async (
+    finished: WorkoutSession,
+    routineAction?: RoutineFinishAction | boolean
+  ) => {
     // 1. Optimistically close active session and navigate immediately (0ms UI lag)
     setActiveSession(null);
     setCurrentTab('history');
@@ -202,7 +206,17 @@ export function App() {
       console.error('Failed to save workout session:', err);
     }
 
-    if (saveAsRoutine) {
+    if (routineAction === 'update' && finished.routineId) {
+      try {
+        const updated = await routineService.updateRoutineFromSession(userId, finished.routineId, finished);
+        if (updated) {
+          setRoutines((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+        }
+        await loadRoutines();
+      } catch (err) {
+        console.error('Failed to update routine from session:', err);
+      }
+    } else if (routineAction === 'create' || routineAction === true) {
       try {
         await routineService.createRoutineFromSession(userId, finished);
         await loadRoutines();
@@ -363,6 +377,11 @@ export function App() {
             {activeSession ? (
               <ActiveWorkout
                 session={activeSession}
+                activeRoutine={
+                  activeSession.routineId
+                    ? routines.find((r) => r.id === activeSession.routineId) || null
+                    : null
+                }
                 userExercises={userExercises}
                 history={history}
                 onUpdateSession={handleUpdateSession}
