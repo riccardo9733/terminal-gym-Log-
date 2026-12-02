@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Dumbbell, Clock, Layers, CheckCircle2 } from 'lucide-react';
+import { Plus, Dumbbell, Clock, Layers, CheckCircle2, Check } from 'lucide-react';
 import {
   WorkoutSession,
   WorkoutExercise,
@@ -193,7 +193,7 @@ export function ActiveWorkout({
   const cleanTitle = session.title.replace(/_\d{4}-\d{2}-\d{2}$/, '');
 
   return (
-    <div className="flex-1 flex flex-col space-y-4 px-4 pt-4 pb-24 font-sans">
+    <div className="flex-1 flex flex-col space-y-4 px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] font-sans">
       {/* Page Title & Live Telemetry Well */}
       <div className="space-y-3">
         <h1 className="text-2xl leading-7 font-semibold text-foreground truncate" title={session.title}>
@@ -280,21 +280,34 @@ export function ActiveWorkout({
         )}
       </div>
 
-      {/* Add Exercise Action (when exercises exist) */}
-      {session.exercises.length > 0 && (
+      {/* Add Exercise & Finish Session Actions */}
+      <div className="space-y-2">
+        {session.exercises.length > 0 && (
+          <Button
+            variant="default"
+            size="lg"
+            onClick={() => setComboboxOpen(true)}
+            className="w-full"
+          >
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>Aggiungi esercizio</span>
+          </Button>
+        )}
+
         <Button
-          variant="default"
+          type="button"
+          variant="primary"
           size="lg"
-          onClick={() => setComboboxOpen(true)}
+          onClick={() => setShowFinishConfirm(true)}
           className="w-full"
         >
-          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          <span>Aggiungi esercizio</span>
+          <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>Concludi</span>
         </Button>
-      )}
+      </div>
 
       {/* Cancel Session */}
-      <div className="pt-2 text-center">
+      <div className="pt-1 text-center">
         <Button
           type="button"
           variant="subtle"
@@ -309,7 +322,7 @@ export function ActiveWorkout({
       {restTimer.isActive && (
         <div
           className="fixed left-0 right-0 z-30"
-          style={{ bottom: 'calc(3rem + env(safe-area-inset-bottom, 0px))' }}
+          style={{ bottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           <div className="mx-auto max-w-md">
             <RestTimer

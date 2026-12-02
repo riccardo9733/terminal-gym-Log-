@@ -1,5 +1,6 @@
 import { WorkoutSession, WorkoutRoutine, MuscleGroup } from '../types/workout';
 import { generateAsciiBar } from '../lib/asciiStats';
+import { calculateOneRepMax } from './exerciseHistoryService';
 
 export interface WeeklyTelemetry {
   currentWeekWorkouts: number;
@@ -54,6 +55,20 @@ export interface HeatmapDay {
 export interface ActivityHeatmap {
   weeks: HeatmapDay[][]; // Array of 7-day columns (Mon to Sun)
   totalSessionsInPeriod: number;
+}
+
+export interface OverallProgressionPoint {
+  sessionId: string;
+  date: number;
+  title: string;
+  avgDeltaPercent: number;
+  trackedExercisesCount: number;
+}
+
+export interface OverallProgressionSummary {
+  points: OverallProgressionPoint[];
+  currentDeltaPercent: number;
+  trackedExercisesCount: number;
 }
 
 /**
@@ -368,5 +383,73 @@ export function getActivityHeatmap(history: WorkoutSession[], weeksCount = 10): 
   return {
     weeks,
     totalSessionsInPeriod,
+  };
+}
+
+/**
+ * Computes the average strength growth/decay (%) across all exercises over the entire history.
+ * Each exercise is normalized against its own first recorded estimated 1RM (baseline = 0%).
+ */
+export function getOverallProgressionTrend(
+  history: WorkoutSession[]
+): OverallProgressionSummary {
+  if (!history || history.length === 0) {
+    return {
+      points: [],
+      currentDeltaPercent: 0,
+      trackedExercisesCount: 0,
+    };
+  }
+
+  const chronological = [...history].sort((a, b) => a.startedAt - b.startedAt);
+  const baseline1RM: Record<string, number> = {};
+  const latestDeltaPercent: Record<string, number> = {};
+  const points: OverallProgressionPoint[] = [];
+
+  for (const session of chronological) {
+    let hadValidExercise = false;
+
+    for (const ex of session.exercises || []) {
+      let sessionMax1RM = 0;
+      for (const s of ex.sets || []) {
+        if (!s.isWarmup && s.weight > 0 && (s.completed || s.reps > 0)) {
+          const reps = s.reps > 0 ? s.reps : 1;
+          const oneRM = calculateOneRepMax(s.weight, reps);
+          if (oneRM > sessionMax1RM) {
+            sessionMax1RM = oneRM;
+          }
+        }
+      }
+
+      if (sessionMax1RM > 0) {
+        hadValidExercise = true;
+        if (baseline1RM[ex.exerciseId] === undefined) {
+          baseline1RM[ex.exerciseId] = sessionMax1RM;
+          latestDeltaPercent[ex.exerciseId] = 0;
+        } else {
+          const base = baseline1RM[ex.exerciseId];
+          latestDeltaPercent[ex.exerciseId] = ((sessionMax1RM - base) / base) * 100;
+        }
+      }
+    }
+
+    if (hadValidExercise) {
+      const deltas = Object.values(latestDeltaPercent);
+      const avg = deltas.reduce((acc, v) => acc + v, 0) / deltas.length;
+      points.push({
+        sessionId: session.id,
+        date: session.startedAt,
+        title: session.title,
+        avgDeltaPercent: Math.round(avg * 10) / 10,
+        trackedExercisesCount: deltas.length,
+      });
+    }
+  }
+
+  const latestPoint = points[points.length - 1];
+  return {
+    points,
+    currentDeltaPercent: latestPoint ? latestPoint.avgDeltaPercent : 0,
+    trackedExercisesCount: latestPoint ? latestPoint.trackedExercisesCount : 0,
   };
 }

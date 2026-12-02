@@ -371,6 +371,7 @@ export const routineService = {
     const exercises: WorkoutExercise[] = routine.exercises.map((re) => {
       const prevSets = lastSetsMap[re.exerciseId] || [];
       const lastPrevWorking = [...prevSets].reverse().find((s) => !s.isWarmup && s.weight > 0);
+      const lastPrevWarmup = [...prevSets].reverse().find((s) => s.isWarmup && s.reps > 0);
       const lastPrevAny = [...prevSets].reverse().find((s) => s.weight > 0);
       const fallbackWeight =
         lastPrevWorking?.weight ??
@@ -378,6 +379,11 @@ export const routineService = {
         re.defaultWeight ??
         fallbackWeightsMap[re.exerciseId] ??
         0;
+      const fallbackReps =
+        lastPrevWorking?.reps ??
+        lastPrevAny?.reps ??
+        re.defaultReps ??
+        8;
 
       let sets: WorkoutSet[];
       if (re.setsTemplate && re.setsTemplate.length > 0) {
@@ -390,26 +396,37 @@ export const routineService = {
               ? prevSetWeight
               : fallbackWeight;
 
+          const prevSetReps = prevSets[idx]?.reps;
+          const resolvedReps =
+            prevSetReps !== undefined && prevSetReps > 0
+              ? prevSetReps
+              : st.isWarmup
+              ? (lastPrevWarmup?.reps ?? st.reps)
+              : fallbackReps;
+
           return {
             id: generateId(),
             weight: resolvedWeight,
-            reps: st.reps,
+            reps: resolvedReps,
             isWarmup: st.isWarmup ?? false,
             completed: false,
           };
         });
       } else {
         const setsCount = re.targetSets || 4;
-        const initialReps = re.defaultReps || 8;
         sets = Array.from({ length: setsCount }).map((_, idx) => {
           const prevSetWeight = prevSets[idx]?.weight;
           const resolvedWeight =
             prevSetWeight !== undefined && prevSetWeight > 0 ? prevSetWeight : fallbackWeight;
 
+          const prevSetReps = prevSets[idx]?.reps;
+          const resolvedReps =
+            prevSetReps !== undefined && prevSetReps > 0 ? prevSetReps : fallbackReps;
+
           return {
             id: generateId(),
             weight: resolvedWeight,
-            reps: initialReps,
+            reps: resolvedReps,
             completed: false,
           };
         });

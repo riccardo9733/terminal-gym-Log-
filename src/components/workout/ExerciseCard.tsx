@@ -8,6 +8,8 @@ import {
   MoreHorizontal,
   Timer,
   Plus,
+  Pencil,
+  Check,
 } from 'lucide-react';
 import { WorkoutExercise, WorkoutSet } from '../../types/workout';
 import { SetRow } from './SetRow';
@@ -59,6 +61,7 @@ export function ExerciseCard({
 }: ExerciseCardProps) {
   const [showNotes, setShowNotes] = useState(Boolean(exercise.notes));
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [isEditingSets, setIsEditingSets] = useState(false);
 
   const hasNewPR =
     bestWeight !== undefined &&
@@ -266,17 +269,25 @@ export function ExerciseCard({
             <div className="flex-1 text-center">Kg</div>
             <div className="flex-1 text-center">Rip.</div>
             <div className="w-10 text-center">Fatto</div>
-            {exercise.sets.length > 1 && <div className="w-8 shrink-0" />}
+            {isEditingSets && exercise.sets.length > 1 && <div className="w-8 shrink-0" />}
           </div>
 
           <div className="space-y-1.5">
             {exercise.sets.map((set, setIdx) => {
               const prevSet = lastPerformanceSets?.[setIdx];
               const precedingSet = setIdx > 0 ? exercise.sets[setIdx - 1] : undefined;
+              const lastPrevReps =
+                lastPerformanceSets && lastPerformanceSets.length > 0
+                  ? lastPerformanceSets[lastPerformanceSets.length - 1].reps
+                  : undefined;
               const fallbackWeight =
                 precedingSet && precedingSet.weight > 0 ? precedingSet.weight : bestWeight;
               const fallbackReps =
-                precedingSet && precedingSet.reps > 0 ? precedingSet.reps : 8;
+                precedingSet && precedingSet.reps > 0
+                  ? precedingSet.reps
+                  : lastPrevReps && lastPrevReps > 0
+                  ? lastPrevReps
+                  : 8;
 
               return (
                 <SetRow
@@ -288,7 +299,7 @@ export function ExerciseCard({
                   prevReps={prevSet?.reps}
                   fallbackWeight={fallbackWeight}
                   fallbackReps={fallbackReps}
-                  canDelete={exercise.sets.length > 1}
+                  canDelete={isEditingSets && exercise.sets.length > 1}
                   onUpdate={(patch) => handleUpdateSet(set.id, patch)}
                   onToggleComplete={(autoFilled) => handleToggleComplete(set, autoFilled)}
                   onDelete={() => handleDeleteSet(set.id)}
@@ -298,17 +309,30 @@ export function ExerciseCard({
           </div>
         </div>
 
-        {/* Add Set Action */}
-        <Button
-          type="button"
-          variant="default"
-          size="sm"
-          onClick={handleAddSet}
-          className="w-full"
-        >
-          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-          <span>Aggiungi serie</span>
-        </Button>
+        {/* Add Set Action (visible only in edit mode) */}
+        {isEditingSets && (
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={handleAddSet}
+              className="flex-1"
+            >
+              <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Aggiungi serie</span>
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={() => setIsEditingSets(false)}
+            >
+              <Check className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Fine</span>
+            </Button>
+          </div>
+        )}
       </Card>
 
       {/* Exercise Options Bottom Drawer */}
@@ -375,8 +399,21 @@ export function ExerciseCard({
               </div>
             </div>
 
-            {/* Notes & History */}
+            {/* Notes, Edit Sets & History */}
             <div className="space-y-2">
+              <Button
+                type="button"
+                variant="default"
+                onClick={() => {
+                  setIsEditingSets((prev) => !prev);
+                  setOptionsOpen(false);
+                }}
+                className="w-full justify-start"
+              >
+                <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>{isEditingSets ? 'Fine modifica serie' : 'Modifica'}</span>
+              </Button>
+
               <Button
                 type="button"
                 variant="default"

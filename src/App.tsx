@@ -51,9 +51,9 @@ export function App() {
   const [startWorkoutDrawerOpen, setStartWorkoutDrawerOpen] = useState(false);
   const [pendingWritesCount, setPendingWritesCount] = useState(0);
 
-  // Sync state & Wake lock
-  const syncState = useNetworkSync(pendingWritesCount, Boolean(user));
-  const { isLocked: isWakeLocked } = useWakeLock(Boolean(activeSession));
+  // Keep screen awake during active workout
+  useNetworkSync(pendingWritesCount, Boolean(user));
+  useWakeLock(Boolean(activeSession));
 
   // Ref to trigger workout finish drawer from TopStatusBar
   const finishWorkoutTriggerRef = useRef<(() => void) | null>(null);
@@ -263,6 +263,19 @@ export function App() {
     }
   };
 
+  // Update a completed history workout and reconcile PRs
+  const handleUpdateHistoryWorkout = async (updated: WorkoutSession) => {
+    const nextHistory = history.map((w) => (w.id === updated.id ? updated : w));
+    setHistory(nextHistory);
+    try {
+      await workoutService.saveWorkout(userId, updated);
+      const reconciled = await exerciseService.reconcileBestWeights(userId, nextHistory);
+      setUserExercises(reconciled);
+    } catch (err) {
+      console.error('Failed to update history workout:', err);
+    }
+  };
+
   // Delete history item and reconcile PRs
   const handleDeleteWorkout = async (workoutId: string) => {
     await workoutService.deleteWorkout(userId, workoutId);
@@ -347,19 +360,7 @@ export function App() {
   return (
     <MobileAppShell>
       {/* Top Status Bar */}
-      <TopStatusBar
-        syncState={syncState}
-        isWakeLocked={isWakeLocked}
-        user={user}
-        onOpenAuth={() => setAuthModalOpen(true)}
-        hasActiveWorkout={Boolean(activeSession)}
-        onFinishWorkout={() => {
-          if (currentTab !== 'workout') {
-            setCurrentTab('workout');
-          }
-          finishWorkoutTriggerRef.current?.();
-        }}
-      />
+      <TopStatusBar />
 
       {/* Main View Router */}
       <main className="flex-1 flex flex-col">
@@ -582,8 +583,11 @@ export function App() {
         {currentTab === 'history' && (
           <HistoryView
             history={history}
+            userExercises={userExercises}
             onStartFromTemplate={handleStartFromHistoryTemplate}
+            onUpdateWorkout={handleUpdateHistoryWorkout}
             onDeleteWorkout={handleDeleteWorkout}
+            onCreateCustomExercise={handleCreateCustomExercise}
           />
         )}
 
@@ -607,14 +611,16 @@ export function App() {
         )}
       </main>
 
-      {/* Bottom Dock Navigation with Live Telemetry */}
-      <BottomDock
-        currentTab={currentTab}
-        onTabChange={setCurrentTab}
-        hasActiveWorkout={Boolean(activeSession)}
-        elapsedSeconds={sessionElapsedSeconds}
-        activeRestSeconds={restTimer.isActive ? restTimer.remainingSeconds : undefined}
-      />
+      {/* Bottom Dock Navigation (hidden during active workout view) */}
+      {!(activeSession && currentTab === 'workout') && (
+        <BottomDock
+          currentTab={currentTab}
+          onTabChange={setCurrentTab}
+          hasActiveWorkout={Boolean(activeSession)}
+          elapsedSeconds={sessionElapsedSeconds}
+          activeRestSeconds={restTimer.isActive ? restTimer.remainingSeconds : undefined}
+        />
+      )}
 
       {/* Start Workout Bottom Drawer */}
       <StartWorkoutDrawer

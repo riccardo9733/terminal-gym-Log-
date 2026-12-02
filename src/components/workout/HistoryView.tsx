@@ -7,8 +7,9 @@ import {
   Clock,
   RotateCcw,
   Trash2,
+  Pencil,
 } from 'lucide-react';
-import { WorkoutSession, MuscleGroup } from '../../types/workout';
+import { WorkoutSession, MuscleGroup, UserExerciseMeta } from '../../types/workout';
 import { Button } from '../ui/button';
 import { Lozenge, Count } from '../ui/badge';
 import { Card } from '../ui/card';
@@ -23,33 +24,43 @@ import {
 } from '../ui/drawer';
 import { formatDate, formatDuration } from '../../lib/utils';
 import { ExerciseHistoryDrawer } from './ExerciseHistoryDrawer';
+import { EditWorkoutDrawer } from './EditWorkoutDrawer';
 import { getExerciseHistory, ExerciseHistorySummary } from '../../services/exerciseHistoryService';
 import {
   getWeeklyTelemetry,
   getSessionComparison,
   getActivityHeatmap,
+  getOverallProgressionTrend,
 } from '../../services/statsService';
-import { formatDelta, formatTonnage } from '../../lib/asciiStats';
+import { formatDelta } from '../../lib/asciiStats';
 import { MUSCLE_GROUPS_IT } from '../../data/default-exercises';
 import { MuscleDistributionChart } from './MuscleDistributionChart';
+import { OverallProgressionChart } from './OverallProgressionChart';
 
 interface HistoryViewProps {
   history: WorkoutSession[];
+  userExercises: Record<string, UserExerciseMeta>;
   onStartFromTemplate: (workout: WorkoutSession) => void;
+  onUpdateWorkout: (workout: WorkoutSession) => void;
   onDeleteWorkout: (workoutId: string) => void;
+  onCreateCustomExercise: (name: string, muscleGroup: MuscleGroup) => void;
 }
 
 const DAY_LABELS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 
 export function HistoryView({
   history,
+  userExercises,
   onStartFromTemplate,
+  onUpdateWorkout,
   onDeleteWorkout,
+  onCreateCustomExercise,
 }: HistoryViewProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedExerciseSummary, setSelectedExerciseSummary] = useState<ExerciseHistorySummary | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<WorkoutSession | null>(null);
+  const [editTarget, setEditTarget] = useState<WorkoutSession | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showTelemetry, setShowTelemetry] = useState<boolean>(() => {
     try {
@@ -74,6 +85,7 @@ export function HistoryView({
 
   const weeklyTelemetry = useMemo(() => getWeeklyTelemetry(history), [history]);
   const activityHeatmap = useMemo(() => getActivityHeatmap(history, 10), [history]);
+  const overallProgression = useMemo(() => getOverallProgressionTrend(history), [history]);
 
   const filteredHistory = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -124,67 +136,13 @@ export function HistoryView({
       {/* Telemetry & Stats Sunken Well */}
       {history.length > 0 && showTelemetry && (
         <Card elevation="sunken" className="p-4 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base leading-5 font-semibold text-foreground">
-              Riepilogo settimanale
-            </h2>
-            {weeklyTelemetry.activeStreakWeeks > 0 && (
-              <Lozenge variant="success">
-                Serie: {weeklyTelemetry.activeStreakWeeks} sett.
-              </Lozenge>
-            )}
-          </div>
-
-          {/* 4-Pane Weekly Summary Grid */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-0.5">
-              <div className="text-xs text-muted-foreground">Sessioni (7g)</div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-lg font-semibold font-mono text-foreground tabular-nums">
-                  {weeklyTelemetry.currentWeekWorkouts}
-                </span>
-                <span className="text-xs text-subtlest tabular-nums">
-                  prec. {weeklyTelemetry.prevWeekWorkouts}
-                </span>
-              </div>
+          {overallProgression.points.length > 0 ? (
+            <OverallProgressionChart summary={overallProgression} />
+          ) : (
+            <div className="text-xs text-muted-foreground">
+              Completa almeno una serie con carico per visualizzare l&apos;andamento medio.
             </div>
-
-            <div className="space-y-0.5">
-              <div className="text-xs text-muted-foreground">Volume totale</div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-lg font-semibold font-mono text-foreground tabular-nums">
-                  {formatTonnage(weeklyTelemetry.currentWeekVolume)}
-                </span>
-                {weeklyTelemetry.prevWeekVolume > 0 && (
-                  <span
-                    className={`text-xs font-medium tabular-nums ${
-                      weeklyTelemetry.volumeDeltaPercent > 0
-                        ? 'text-success-text'
-                        : weeklyTelemetry.volumeDeltaPercent < 0
-                        ? 'text-danger-text'
-                        : 'text-muted-foreground'
-                    }`}
-                  >
-                    {formatDelta(weeklyTelemetry.volumeDeltaPercent, { isPercent: true }).text}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-0.5">
-              <div className="text-xs text-muted-foreground">Serie completate</div>
-              <div className="text-lg font-semibold font-mono text-foreground tabular-nums">
-                {weeklyTelemetry.currentWeekSets}
-              </div>
-            </div>
-
-            <div className="space-y-0.5">
-              <div className="text-xs text-muted-foreground">Durata media</div>
-              <div className="text-lg font-semibold font-mono text-foreground tabular-nums">
-                {weeklyTelemetry.avgDurationMinutes > 0 ? `${weeklyTelemetry.avgDurationMinutes} min` : '—'}
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Muscle Volume Split */}
           {weeklyTelemetry.muscleDistribution.length > 0 && (
@@ -446,15 +404,27 @@ export function HistoryView({
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
-                      <Button
-                        type="button"
-                        variant="default"
-                        size="sm"
-                        onClick={() => setDeleteTarget(workout)}
-                      >
-                        <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Elimina</span>
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          onClick={() => setDeleteTarget(workout)}
+                        >
+                          <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                          <span>Elimina</span>
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          onClick={() => setEditTarget(workout)}
+                        >
+                          <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                          <span>Modifica</span>
+                        </Button>
+                      </div>
 
                       <Button
                         type="button"
@@ -463,7 +433,7 @@ export function HistoryView({
                         onClick={() => onStartFromTemplate(workout)}
                       >
                         <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Ripeti sessione</span>
+                        <span>Ripeti</span>
                       </Button>
                     </div>
                   </div>
@@ -507,6 +477,16 @@ export function HistoryView({
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         historySummary={selectedExerciseSummary}
+      />
+
+      {/* Edit Closed Workout Drawer */}
+      <EditWorkoutDrawer
+        workout={editTarget}
+        open={Boolean(editTarget)}
+        onOpenChange={(open) => !open && setEditTarget(null)}
+        userExercises={userExercises}
+        onSaveWorkout={onUpdateWorkout}
+        onCreateCustomExercise={onCreateCustomExercise}
       />
     </div>
   );
