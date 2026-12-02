@@ -41,7 +41,6 @@ interface ActiveWorkoutProps {
   onFinishSession: (session: WorkoutSession, routineAction?: RoutineFinishAction) => void;
   onCancelSession: () => void;
   onCreateCustomExercise: (name: string, muscleGroup: MuscleGroup) => void;
-  onRecordSetPR: (exercise: WorkoutExercise, set: WorkoutSet) => void;
   onSaveAsRoutine?: (session: WorkoutSession) => void;
   restTimer?: ReturnType<typeof useRestTimer>;
   onRegisterFinishTrigger?: (fn: () => void) => void;
@@ -56,7 +55,6 @@ export function ActiveWorkout({
   onFinishSession,
   onCancelSession,
   onCreateCustomExercise,
-  onRecordSetPR,
   restTimer: propRestTimer,
   onRegisterFinishTrigger,
 }: ActiveWorkoutProps) {
@@ -101,8 +99,7 @@ export function ActiveWorkout({
     return () => clearInterval(interval);
   }, [session.startedAt]);
 
-  const handleSetCompleted = (exercise: WorkoutExercise, set: WorkoutSet) => {
-    onRecordSetPR(exercise, set);
+  const handleSetCompleted = (exercise: WorkoutExercise, _set: WorkoutSet) => {
     const targetRest = exercise.restSeconds ?? session.defaultRestSeconds ?? 90;
     restTimer.startTimer(targetRest);
   };

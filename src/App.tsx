@@ -25,8 +25,6 @@ import { getWeeklyTelemetry } from './services/statsService';
 import { MUSCLE_GROUPS_IT } from './data/default-exercises';
 import {
   WorkoutSession,
-  WorkoutExercise,
-  WorkoutSet,
   WorkoutRoutine,
   UserExerciseMeta,
   MuscleGroup,
@@ -99,11 +97,13 @@ export function App() {
     }
   }, [userId]);
 
-  // Load history
+  // Load history and reconcile cached exercise PRs
   const loadHistory = useCallback(async () => {
     try {
       const list = await workoutService.getWorkoutHistory(userId);
       setHistory(list);
+      const reconciled = await exerciseService.reconcileBestWeights(userId, list);
+      setUserExercises(reconciled);
     } catch (e) {
       console.warn('Could not load history:', e);
     }
@@ -111,9 +111,8 @@ export function App() {
 
   // Active workout subscription
   useEffect(() => {
-    loadUserExercises();
+    loadUserExercises().then(() => loadHistory());
     loadRoutines();
-    loadHistory();
 
     const unsubscribe = workoutService.subscribeToActiveWorkout(
       userId,
@@ -207,6 +206,7 @@ export function App() {
 
     try {
       await workoutService.saveWorkout(userId, finished);
+      await exerciseService.recordSessionUsage(userId, finished);
     } catch (err) {
       console.error('Failed to save workout session:', err);
     }
@@ -231,7 +231,7 @@ export function App() {
     }
 
     try {
-      await Promise.all([loadHistory(), loadUserExercises()]);
+      await loadHistory();
     } catch (err) {
       console.warn('Failed to refresh history or exercises:', err);
     }
@@ -250,26 +250,6 @@ export function App() {
     }
   };
 
-  // Record exercise PR on set completion
-  const handleRecordSetPR = async (exercise: WorkoutExercise, set: WorkoutSet) => {
-    if (!set.completed || set.weight <= 0) return;
-    try {
-      const updatedMeta = await exerciseService.recordExerciseUsage(
-        userId,
-        exercise.exerciseId,
-        exercise.name,
-        exercise.muscleGroup,
-        set.weight
-      );
-      setUserExercises((prev) => ({
-        ...prev,
-        [exercise.exerciseId]: updatedMeta,
-      }));
-    } catch (err) {
-      console.warn('Failed to record PR:', err);
-    }
-  };
-
   // Create custom exercise
   const handleCreateCustomExercise = async (name: string, muscleGroup: MuscleGroup) => {
     try {
@@ -283,10 +263,17 @@ export function App() {
     }
   };
 
-  // Delete history item
+  // Delete history item and reconcile PRs
   const handleDeleteWorkout = async (workoutId: string) => {
     await workoutService.deleteWorkout(userId, workoutId);
-    setHistory((prev) => prev.filter((w) => w.id !== workoutId));
+    const nextHistory = history.filter((w) => w.id !== workoutId);
+    setHistory(nextHistory);
+    try {
+      const reconciled = await exerciseService.reconcileBestWeights(userId, nextHistory);
+      setUserExercises(reconciled);
+    } catch (err) {
+      console.warn('Failed to reconcile PRs after workout deletion:', err);
+    }
   };
 
   // Reuse past workout as template
@@ -393,7 +380,6 @@ export function App() {
                 onFinishSession={handleFinishSession}
                 onCancelSession={handleCancelSession}
                 onCreateCustomExercise={handleCreateCustomExercise}
-                onRecordSetPR={handleRecordSetPR}
                 onSaveAsRoutine={handleSaveSessionAsRoutine}
                 restTimer={restTimer}
                 onRegisterFinishTrigger={(fn) => {

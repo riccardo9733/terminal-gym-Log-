@@ -63,7 +63,7 @@ export function ExerciseCard({
   const hasNewPR =
     bestWeight !== undefined &&
     bestWeight > 0 &&
-    exercise.sets.some((s) => s.completed && s.weight > bestWeight);
+    exercise.sets.some((s) => !s.isWarmup && s.completed && s.weight > bestWeight);
 
   const cleanExerciseName = exercise.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
 
