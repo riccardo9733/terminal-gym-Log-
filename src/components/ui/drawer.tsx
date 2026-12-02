@@ -1,5 +1,6 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export const Drawer = DialogPrimitive.Root;
@@ -13,7 +14,7 @@ export const DrawerOverlay = ({
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>) => (
   <DialogPrimitive.Overlay
     className={cn(
-      'fixed inset-0 z-50 bg-black/80 backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+      'fixed inset-0 z-50 bg-blanket data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-150',
       className
     )}
     {...props}
@@ -29,15 +30,11 @@ export const DrawerContent = ({
     <DrawerOverlay />
     <DialogPrimitive.Content
       className={cn(
-        'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-[2px] border-t border-x border-border bg-card pb-[env(safe-area-inset-bottom)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom duration-150 focus:outline-none overflow-hidden',
+        'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-xl bg-popover text-foreground shadow-overlay pb-[env(safe-area-inset-bottom)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom duration-200 focus:outline-none overflow-hidden',
         className
       )}
       {...props}
     >
-      {/* TUI Sheet Pull Bar */}
-      <div className="flex w-full items-center justify-center pt-2 pb-1 font-mono text-[10px] text-muted-foreground/50 select-none">
-        <span>[ ────── ]</span>
-      </div>
       {children}
     </DialogPrimitive.Content>
   </DrawerPortal>
@@ -50,15 +47,17 @@ export const DrawerHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'relative flex items-center justify-between border-b border-border/80 bg-secondary/30 px-3 py-2 text-left font-mono',
+      'relative flex items-start justify-between gap-2 px-6 pt-6 pb-4 text-left font-sans',
       className
     )}
     {...props}
   >
-    <div className="flex-1 min-w-0 pr-6">{children}</div>
-    <DialogPrimitive.Close className="absolute right-2 top-2 h-7 w-7 rounded-[2px] border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors font-mono text-xs">
-      ✕
-      <span className="sr-only">Chiudi</span>
+    <div className="flex-1 min-w-0 pr-8">{children}</div>
+    <DialogPrimitive.Close
+      aria-label="Chiudi"
+      className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-foreground active:bg-accent-pressed transition-colors duration-100"
+    >
+      <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
     </DialogPrimitive.Close>
   </div>
 );
@@ -68,7 +67,7 @@ export const DrawerBody = ({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('flex-1 overflow-y-auto px-3 py-3 space-y-3 font-mono', className)}
+    className={cn('flex-1 overflow-y-auto px-6 py-1 space-y-4 font-sans', className)}
     {...props}
   />
 );
@@ -79,7 +78,7 @@ export const DrawerFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      'flex flex-col gap-2 border-t border-border/80 p-3 bg-secondary/20 font-mono',
+      'flex items-center justify-end gap-2 px-6 pt-4 pb-6 font-sans',
       className
     )}
     {...props}
@@ -91,7 +90,7 @@ export const DrawerTitle = ({
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Title>) => (
   <DialogPrimitive.Title
-    className={cn('text-xs font-bold font-mono text-foreground tracking-wider uppercase', className)}
+    className={cn('text-xl leading-6 font-semibold text-foreground font-sans', className)}
     {...props}
   />
 );
@@ -101,7 +100,7 @@ export const DrawerDescription = ({
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Description>) => (
   <DialogPrimitive.Description
-    className={cn('text-[11px] font-mono text-muted-foreground mt-0.5', className)}
+    className={cn('text-sm leading-5 text-muted-foreground mt-1 font-sans', className)}
     {...props}
   />
 );

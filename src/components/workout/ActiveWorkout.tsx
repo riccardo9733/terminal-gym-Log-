@@ -1,14 +1,22 @@
 import { useState, useEffect } from 'react';
+import { Plus, Dumbbell, Clock, Layers, CheckCircle2 } from 'lucide-react';
 import {
-  Plus,
-  Dumbbell,
-} from 'lucide-react';
-import { WorkoutSession, WorkoutExercise, WorkoutSet, UserExerciseMeta, MuscleGroup, WorkoutRoutine, RoutineFinishAction } from '../../types/workout';
+  WorkoutSession,
+  WorkoutExercise,
+  WorkoutSet,
+  UserExerciseMeta,
+  MuscleGroup,
+  WorkoutRoutine,
+  RoutineFinishAction,
+} from '../../types/workout';
 import { ExerciseCard } from './ExerciseCard';
 import { RestTimer } from './RestTimer';
 import { ExerciseCombobox } from './ExerciseCombobox';
 import { ExerciseHistoryDrawer } from './ExerciseHistoryDrawer';
 import { Button } from '../ui/button';
+import { Card } from '../ui/card';
+import { Checkbox } from '../ui/checkbox';
+import { Alert } from '../ui/alert';
 import {
   Drawer,
   DrawerContent,
@@ -59,11 +67,10 @@ export function ActiveWorkout({
   const [updateRoutineCheck, setUpdateRoutineCheck] = useState(false);
   const [saveAsNewRoutineCheck, setSaveAsNewRoutineCheck] = useState(false);
 
-  // Check if session was started from an existing routine and if it was modified
   const isRoutineSession = Boolean(session.routineId && activeRoutine);
-  const hasRoutineModifications = isRoutineSession && activeRoutine ? isRoutineModified(activeRoutine, session) : false;
+  const hasRoutineModifications =
+    isRoutineSession && activeRoutine ? isRoutineModified(activeRoutine, session) : false;
 
-  // Reset checkboxes when finish modal opens
   useEffect(() => {
     if (showFinishConfirm) {
       setUpdateRoutineCheck(false);
@@ -71,22 +78,18 @@ export function ActiveWorkout({
     }
   }, [showFinishConfirm]);
 
-  // Register external finish trigger (e.g. from TopStatusBar)
   useEffect(() => {
     if (onRegisterFinishTrigger) {
       onRegisterFinishTrigger(() => setShowFinishConfirm(true));
     }
   }, [onRegisterFinishTrigger]);
 
-  // Exercise History Drawer state
   const [historySummary, setHistorySummary] = useState<ExerciseHistorySummary | null>(null);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
 
-  // Rest Timer Hook (use shared prop if passed from App, else local instance)
   const localRestTimer = useRestTimer(session.defaultRestSeconds || 90);
   const restTimer = propRestTimer || localRestTimer;
 
-  // Live session elapsed clock
   useEffect(() => {
     const updateElapsed = () => {
       const diff = Math.max(0, Math.floor((Date.now() - session.startedAt) / 1000));
@@ -98,7 +101,6 @@ export function ActiveWorkout({
     return () => clearInterval(interval);
   }, [session.startedAt]);
 
-  // When a set is marked completed, auto-start rest timer & update PR
   const handleSetCompleted = (exercise: WorkoutExercise, set: WorkoutSet) => {
     onRecordSetPR(exercise, set);
     const targetRest = exercise.restSeconds ?? session.defaultRestSeconds ?? 90;
@@ -124,9 +126,7 @@ export function ActiveWorkout({
         ? lastSets[0].weight
         : userExercises[selected.id]?.bestWeight || 0;
     const initialReps =
-      lastSets.length > 0 && lastSets[0].reps > 0
-        ? lastSets[0].reps
-        : 8;
+      lastSets.length > 0 && lastSets[0].reps > 0 ? lastSets[0].reps : 8;
 
     const newExercise: WorkoutExercise = {
       id: generateId(),
@@ -178,7 +178,6 @@ export function ActiveWorkout({
     });
   };
 
-  // Workout stats
   const totalSets = session.exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
   const completedSets = session.exercises.reduce(
     (acc, ex) => acc + ex.sets.filter((s) => s.completed).length,
@@ -193,34 +192,49 @@ export function ActiveWorkout({
     );
   }, 0);
 
-  // Compute 10-char ASCII progress bar for sets
-  const setsRatio = totalSets > 0 ? completedSets / totalSets : 0;
-  const setsFilled = Math.min(10, Math.round(setsRatio * 10));
-  const setsAsciiBar = '█'.repeat(setsFilled) + '░'.repeat(10 - setsFilled);
-
-  // Clean title without long trailing date string to prevent mobile truncation
+  const progressPercent = totalSets > 0 ? Math.round((completedSets / totalSets) * 100) : 0;
   const cleanTitle = session.title.replace(/_\d{4}-\d{2}-\d{2}$/, '');
 
   return (
-    <div className="flex-1 flex flex-col space-y-3 px-3 pt-3 pb-24 font-mono">
-      {/* Compact TUI Telemetry Header Strip (~34px) */}
-      <div className="flex items-center justify-between gap-2 h-9 px-2.5 rounded-[2px] border border-border bg-card/90 text-xs font-mono select-none">
-        <div className="flex items-center gap-1.5 min-w-0 truncate">
-          <span className="text-accent font-bold shrink-0">&gt;</span>
-          <span className="font-bold text-foreground truncate text-xs" title={session.title}>
-            {cleanTitle}
-          </span>
-          <span className="text-muted-foreground font-medium tabular-nums text-xs whitespace-nowrap shrink-0">
-            ⏱ {formatDuration(elapsedSeconds)}
-          </span>
-        </div>
+    <div className="flex-1 flex flex-col space-y-4 px-4 pt-4 pb-24 font-sans">
+      {/* Page Title & Live Telemetry Well */}
+      <div className="space-y-3">
+        <h1 className="text-2xl leading-7 font-semibold text-foreground truncate" title={session.title}>
+          {cleanTitle}
+        </h1>
 
-        <div className="flex items-center gap-2 shrink-0 text-[10px] text-muted-foreground tabular-nums">
-          <span className="text-foreground font-bold">{formatTonnage(totalVolumeKg)}</span>
-          <span className="text-border">│</span>
-          <span className="font-bold text-foreground">{completedSets}/{totalSets}</span>
-          <span className="text-muted-foreground/60 tracking-tighter">{setsAsciiBar}</span>
-        </div>
+        <Card elevation="sunken" className="p-3 space-y-2">
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            <div className="flex items-center gap-1.5 text-muted-foreground">
+              <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="font-mono font-medium text-foreground tabular-nums">
+                {formatDuration(elapsedSeconds)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-center gap-1.5 text-muted-foreground">
+              <Layers className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="font-mono font-medium text-foreground tabular-nums">
+                {formatTonnage(totalVolumeKg)}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5 text-muted-foreground">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="font-mono font-medium text-foreground tabular-nums">
+                {completedSets}/{totalSets} serie
+              </span>
+            </div>
+          </div>
+
+          {/* Progress track */}
+          <div className="h-1.5 w-full rounded-full bg-accent-pressed overflow-hidden">
+            <div
+              className="h-full bg-primary transition-all duration-200 rounded-full"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </Card>
       </div>
 
       {/* Exercises List */}
@@ -251,48 +265,54 @@ export function ActiveWorkout({
         })}
 
         {session.exercises.length === 0 && (
-          <div className="rounded-[2px] border border-dashed border-border bg-card/30 p-8 text-center space-y-1">
-            <Dumbbell className="mx-auto h-7 w-7 text-muted-foreground/30 mb-2" strokeWidth={1.5} />
-            <p className="text-xs font-mono font-bold text-muted-foreground uppercase">
-              NESSUN_ESERCIZIO_AGGIUNTO
-            </p>
-            <p className="text-[11px] font-mono text-muted-foreground/60">
-              Tocca il pulsante qui sotto per aggiungere movimenti a questa sessione.
-            </p>
-          </div>
+          <Card elevation="sunken" className="p-8 text-center space-y-3">
+            <Dumbbell className="mx-auto h-6 w-6 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+            <div className="space-y-1">
+              <h3 className="text-base font-semibold text-foreground">
+                Nessun esercizio aggiunto
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Aggiungi il primo esercizio per iniziare a registrare le serie.
+              </p>
+            </div>
+            <Button variant="primary" onClick={() => setComboboxOpen(true)}>
+              <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Aggiungi esercizio</span>
+            </Button>
+          </Card>
         )}
       </div>
 
-      {/* Add Exercise Action */}
-      <Button
-        variant="default"
-        size="lg"
-        onClick={() => setComboboxOpen(true)}
-        className="w-full border-dashed border-border/80 hover:border-accent hover:text-accent font-mono tracking-wider text-xs"
-      >
-        <Plus className="mr-2 h-4 w-4" strokeWidth={2} />
-        [ + AGGIUNGI_ESERCIZIO ]
-      </Button>
+      {/* Add Exercise Action (when exercises exist) */}
+      {session.exercises.length > 0 && (
+        <Button
+          variant="default"
+          size="lg"
+          onClick={() => setComboboxOpen(true)}
+          className="w-full"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>Aggiungi esercizio</span>
+        </Button>
+      )}
 
-      {/* Discreet Secondary Session Discard Action */}
-      <div className="pt-2 pb-1 text-center">
+      {/* Cancel Session */}
+      <div className="pt-2 text-center">
         <Button
           type="button"
-          variant="ghost"
+          variant="subtle"
           size="sm"
           onClick={() => setShowCancelConfirm(true)}
-          className="text-xs font-mono text-muted-foreground/60 hover:text-destructive hover:bg-destructive/10 transition-colors"
-          title="Annulla e cancella la sessione attiva"
         >
-          [ ✕ ANNULLA QUESTA SESSIONE ]
+          Annulla sessione
         </Button>
       </div>
 
-      {/* Sticky Rest Timer (Renders only when active, zero vertical footprint when inactive) */}
+      {/* Sticky Rest Timer */}
       {restTimer.isActive && (
         <div
           className="fixed left-0 right-0 z-30"
-          style={{ bottom: 'calc(2.75rem + env(safe-area-inset-bottom, 0px))' }}
+          style={{ bottom: 'calc(3rem + env(safe-area-inset-bottom, 0px))' }}
         >
           <div className="mx-auto max-w-md">
             <RestTimer
@@ -310,7 +330,7 @@ export function ActiveWorkout({
         </div>
       )}
 
-      {/* Creatable Combobox Modal */}
+      {/* Exercise Picker Combobox */}
       <ExerciseCombobox
         open={comboboxOpen}
         onOpenChange={setComboboxOpen}
@@ -329,95 +349,61 @@ export function ActiveWorkout({
 
       {/* Finish Confirmation Drawer */}
       <Drawer open={showFinishConfirm} onOpenChange={setShowFinishConfirm}>
-        <DrawerContent className="max-h-[85dvh]">
+        <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle>&gt; CONCLUDERE_SESSIONE_DI_ALLENAMENTO?</DrawerTitle>
+            <DrawerTitle>Concludere la sessione?</DrawerTitle>
             <DrawerDescription>
-              Riepilogo: {completedSets} serie completate su {session.exercises.length} esercizi ({totalVolumeKg.toLocaleString()}kg in {formatDuration(elapsedSeconds)}).
+              {completedSets} serie completate su {session.exercises.length} esercizi ({totalVolumeKg.toLocaleString()} kg in {formatDuration(elapsedSeconds)}).
             </DrawerDescription>
           </DrawerHeader>
 
           <DrawerBody className="space-y-3">
             {isRoutineSession && activeRoutine ? (
               hasRoutineModifications ? (
-                /* Routine modified: Ask if user wants to UPDATE existing routine */
-                <div className="space-y-2">
-                  <div
-                    onClick={() => {
-                      const next = !updateRoutineCheck;
-                      setUpdateRoutineCheck(next);
-                      if (next) setSaveAsNewRoutineCheck(false);
-                    }}
-                    className={`rounded-[2px] border p-3 cursor-pointer select-none space-y-1 transition-colors ${
-                      updateRoutineCheck
-                        ? 'border-accent bg-accent/10'
-                        : 'border-border bg-secondary/40 hover:border-accent/60'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 text-xs font-mono text-foreground font-bold">
-                      <span className={`font-mono text-sm font-bold ${updateRoutineCheck ? 'text-accent' : 'text-muted-foreground'}`}>
-                        {updateRoutineCheck ? '[x]' : '[ ]'}
-                      </span>
-                      <span>AGGIORNA_SCHEDA_ESISTENTE</span>
-                    </div>
-                    <p className="text-[10px] font-mono text-muted-foreground pl-6">
-                      La scheda &quot;{activeRoutine.title}&quot; è stata modificata. Spunta per aggiornarla con gli esercizi e le serie di questa sessione.
-                    </p>
-                  </div>
+                <div className="space-y-3">
+                  <Card className="p-3">
+                    <Checkbox
+                      id="update-routine-check"
+                      checked={updateRoutineCheck}
+                      onCheckedChange={(checked) => {
+                        setUpdateRoutineCheck(checked);
+                        if (checked) setSaveAsNewRoutineCheck(false);
+                      }}
+                      label="Aggiorna la scheda esistente"
+                      description={`La scheda "${activeRoutine.title}" è stata modificata. Aggiornala con gli esercizi e le serie di questa sessione.`}
+                    />
+                  </Card>
 
                   {!updateRoutineCheck && (
-                    <div
-                      onClick={() => setSaveAsNewRoutineCheck(!saveAsNewRoutineCheck)}
-                      className={`rounded-[2px] border p-2.5 cursor-pointer select-none space-y-1 transition-colors ${
-                        saveAsNewRoutineCheck
-                          ? 'border-accent bg-accent/10'
-                          : 'border-dashed border-border/60 bg-transparent hover:border-accent/50'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground">
-                        <span className={`font-mono text-xs font-bold ${saveAsNewRoutineCheck ? 'text-accent' : 'text-muted-foreground'}`}>
-                          {saveAsNewRoutineCheck ? '[x]' : '[ ]'}
-                        </span>
-                        <span className="text-[11px]">Oppure salva come nuova scheda separata</span>
-                      </div>
-                    </div>
+                    <Checkbox
+                      id="save-new-routine-check"
+                      checked={saveAsNewRoutineCheck}
+                      onCheckedChange={setSaveAsNewRoutineCheck}
+                      label="Oppure salva come nuova scheda separata"
+                    />
                   )}
                 </div>
               ) : (
-                /* Routine NOT modified: Inform user routine is unchanged, no confusing routine creation prompt */
-                <div className="rounded-[2px] border border-border/40 bg-secondary/20 p-2.5 flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-muted-foreground">SCHEDA:</span>
-                  <span className="text-foreground font-bold">
-                    {activeRoutine.title} <span className="text-accent font-normal">(invariata)</span>
-                  </span>
-                </div>
+                <Alert variant="info">
+                  La scheda <strong>{activeRoutine.title}</strong> non è stata modificata.
+                </Alert>
               )
             ) : (
-              /* Free workout (not started from a routine): Option to save as new routine */
-              <div
-                onClick={() => setSaveAsNewRoutineCheck(!saveAsNewRoutineCheck)}
-                className={`rounded-[2px] border p-3 cursor-pointer select-none space-y-1 transition-colors ${
-                  saveAsNewRoutineCheck
-                    ? 'border-accent bg-accent/10'
-                    : 'border-border bg-secondary/40 hover:border-accent/60'
-                }`}
-              >
-                <div className="flex items-center gap-2 text-xs font-mono text-foreground font-bold">
-                  <span className={`font-mono text-sm font-bold ${saveAsNewRoutineCheck ? 'text-accent' : 'text-muted-foreground'}`}>
-                    {saveAsNewRoutineCheck ? '[x]' : '[ ]'}
-                  </span>
-                  <span>SALVA_COME_NUOVA_SCHEDA</span>
-                </div>
-                <p className="text-[10px] font-mono text-muted-foreground pl-6">
-                  Verrà creata una scheda preimpostata &quot;{session.title.replace(/_\d{4}-\d{2}-\d{2}/, '')}&quot; per riutilizzarla nei prossimi allenamenti.
-                </p>
-              </div>
+              <Card className="p-3">
+                <Checkbox
+                  id="save-free-as-routine"
+                  checked={saveAsNewRoutineCheck}
+                  onCheckedChange={setSaveAsNewRoutineCheck}
+                  label="Salva come nuova scheda"
+                  description={`Crea la scheda "${cleanTitle}" per riutilizzarla nei prossimi allenamenti.`}
+                />
+              </Card>
             )}
           </DrawerBody>
 
           <DrawerFooter>
-            <Button variant="outline" onClick={() => setShowFinishConfirm(false)}>
-              [ ANNULLA ]
+            <Button variant="default" onClick={() => setShowFinishConfirm(false)}>
+              Annulla
             </Button>
             <Button
               variant="primary"
@@ -440,7 +426,7 @@ export function ActiveWorkout({
                 );
               }}
             >
-              [ ✓ CONFERMA_E_SALVA ↵ ]
+              Conferma e salva
             </Button>
           </DrawerFooter>
         </DrawerContent>
@@ -448,31 +434,31 @@ export function ActiveWorkout({
 
       {/* Cancel Confirmation Drawer */}
       <Drawer open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
-        <DrawerContent className="max-h-[85dvh]">
+        <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle className="text-destructive">&gt; ANNULLARE_LA_SESSIONE_ATTIVA?</DrawerTitle>
+            <DrawerTitle>Annullare la sessione attiva?</DrawerTitle>
             <DrawerDescription>
-              Attenzione: tutte le serie registrate in questa sessione andranno perse in modo irreversibile.
+              Tutte le serie registrate in questa sessione andranno perse in modo irreversibile.
             </DrawerDescription>
           </DrawerHeader>
           <DrawerFooter>
-            <Button variant="outline" onClick={() => setShowCancelConfirm(false)}>
-              [ CONTINUA_SESSIONE ]
+            <Button variant="default" onClick={() => setShowCancelConfirm(false)}>
+              Continua sessione
             </Button>
             <Button
-              variant="destructive"
+              variant="danger"
               onClick={() => {
                 setShowCancelConfirm(false);
                 onCancelSession();
               }}
             >
-              [ ✕ CONFERMA_ANNULLAMENTO ↵ ]
+              Elimina sessione
             </Button>
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
 
-      {/* Exercise History & Progression Drawer */}
+      {/* Exercise History Drawer */}
       <ExerciseHistoryDrawer
         open={historyDrawerOpen}
         onOpenChange={setHistoryDrawerOpen}

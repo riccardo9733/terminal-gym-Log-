@@ -1,4 +1,6 @@
-import { formatDuration, cn } from '../../lib/utils';
+import { Timer, Pause, Play, X } from 'lucide-react';
+import { formatDuration } from '../../lib/utils';
+import { Button } from '../ui/button';
 
 interface RestTimerProps {
   remainingSeconds: number;
@@ -22,76 +24,80 @@ export function RestTimer({
   onReset,
   onAddSeconds,
 }: RestTimerProps) {
-  // When timer is not active, render nothing (0px height, zero layout shift)
   if (!isActive) {
     return null;
   }
 
-  // Calculate filled vs empty blocks for compact ASCII progress track
   const total = Math.max(totalSeconds, 1);
   const ratio = Math.max(0, Math.min(1, remainingSeconds / total));
-  const totalBlocks = 8;
-  const filledBlocks = Math.max(0, Math.min(totalBlocks, Math.round(ratio * totalBlocks)));
-  const asciiTrack = '█'.repeat(filledBlocks) + '░'.repeat(totalBlocks - filledBlocks);
+  const progressPercent = Math.round(ratio * 100);
 
   return (
-    <div className="h-12 px-3 border-t border-b border-warning/40 bg-card/95 backdrop-blur-md flex items-center justify-between gap-2 font-mono select-none">
-      {/* Left: Indicator + Big Countdown */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        <span className="text-[11px] text-warning font-bold">⏱ REST</span>
-        <span className="text-base font-black font-mono tracking-tight text-warning tabular-nums">
-          {formatDuration(remainingSeconds)}
-        </span>
+    <div
+      role="status"
+      aria-live="polite"
+      className="relative border-t border-border bg-popover shadow-overlay font-sans select-none"
+    >
+      {/* Top progress track */}
+      <div className="h-0.5 w-full bg-accent">
+        <div
+          className="h-full bg-warning transition-all duration-200"
+          style={{ width: `${progressPercent}%` }}
+        />
       </div>
 
-      {/* Center: Compact ASCII Progress Track */}
-      <div className="hidden min-[400px]:flex items-center gap-1.5 text-[10px] text-warning font-mono tabular-nums shrink-0">
-        <span className="tracking-tighter opacity-80">{asciiTrack}</span>
-        <span className="text-[9px] font-bold opacity-75">{Math.round(ratio * 100)}%</span>
-      </div>
+      <div className="flex h-12 items-center justify-between gap-2 px-4">
+        <div className="flex items-center gap-2 shrink-0">
+          <Timer className="h-4 w-4 text-warning" strokeWidth={1.75} aria-hidden="true" />
+          <span className="text-xs font-medium text-muted-foreground">Pausa</span>
+          <span className="text-base font-semibold font-mono text-warning-text tabular-nums">
+            {formatDuration(remainingSeconds)}
+          </span>
+        </div>
 
-      {/* Right: 1-Tap Tactical Controls with Ergonomic Touch Targets */}
-      <div className="flex items-center gap-1.5 text-xs font-mono shrink-0">
-        <button
-          type="button"
-          onClick={() => onAddSeconds(-15)}
-          className="h-8 min-w-[36px] px-2 rounded-[2px] border border-border bg-secondary/80 text-foreground hover:border-warning/50 active:scale-95 transition-all font-bold tabular-nums"
-          title="Sottrai 15s"
-        >
-          -15s
-        </button>
-        <button
-          type="button"
-          onClick={() => onAddSeconds(15)}
-          className="h-8 min-w-[36px] px-2 rounded-[2px] border border-border bg-secondary/80 text-foreground hover:border-warning/50 active:scale-95 transition-all font-bold tabular-nums"
-          title="Aggiungi 15s"
-        >
-          +15s
-        </button>
-        <button
-          type="button"
-          onClick={isRunning ? onPause : onResume}
-          className={cn(
-            'h-8 w-8 rounded-[2px] border font-bold active:scale-95 transition-all flex items-center justify-center',
-            isRunning
-              ? 'border-border bg-secondary/80 text-foreground hover:border-warning/50'
-              : 'border-warning/60 bg-warning/20 text-warning'
-          )}
-          title={isRunning ? 'Pausa' : 'Riprendi'}
-        >
-          {isRunning ? '⏸' : '▶'}
-        </button>
-
-        {/* Isolated Skip Button with Distinct Safety Spacing */}
-        <div className="pl-1.5 ml-1 border-l border-border/70 flex items-center">
-          <button
+        <div className="flex items-center gap-1.5 shrink-0">
+          <Button
             type="button"
-            onClick={onReset}
-            className="h-8 px-2 rounded-[2px] border border-destructive/50 bg-destructive/10 text-destructive font-bold hover:bg-destructive/20 active:scale-95 transition-all text-[11px]"
-            title="Salta / chiudi recupero"
+            variant="default"
+            size="compact"
+            onClick={() => onAddSeconds(-15)}
+            className="font-mono tabular-nums"
+            aria-label="Sottrai 15 secondi"
           >
-            [✕]
-          </button>
+            -15s
+          </Button>
+          <Button
+            type="button"
+            variant="default"
+            size="compact"
+            onClick={() => onAddSeconds(15)}
+            className="font-mono tabular-nums"
+            aria-label="Aggiungi 15 secondi"
+          >
+            +15s
+          </Button>
+          <Button
+            type="button"
+            variant={isRunning ? 'default' : 'warning'}
+            size="iconSm"
+            onClick={isRunning ? onPause : onResume}
+            aria-label={isRunning ? 'Metti in pausa' : 'Riprendi timer'}
+          >
+            {isRunning ? (
+              <Pause className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="subtle"
+            size="iconSm"
+            onClick={onReset}
+            aria-label="Salta pausa"
+          >
+            <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </Button>
         </div>
       </div>
     </div>

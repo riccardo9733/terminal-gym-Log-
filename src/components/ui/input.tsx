@@ -1,18 +1,22 @@
 import * as React from 'react';
 import { cn } from '../../lib/utils';
 
-export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {}
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  invalid?: boolean;
+}
 
 export const Input = ({
   className,
   type,
+  invalid,
   ...props
 }: InputProps) => {
   return (
     <input
       type={type}
+      aria-invalid={invalid || undefined}
       className={cn(
-        'flex h-11 w-full rounded-[2px] border border-input bg-card/80 px-3 py-2 text-sm font-mono text-foreground placeholder:text-muted-foreground/40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:border-accent disabled:cursor-not-allowed disabled:opacity-50 transition-colors',
+        'w-full min-h-[2.25rem] px-2.5 py-1.5 font-sans text-sm leading-5 text-foreground bg-background border border-input rounded-md placeholder:text-subtlest hover:bg-input-hover focus-visible:bg-background focus-visible:border-ring focus-visible:outline-none disabled:bg-accent disabled:text-disabled disabled:cursor-not-allowed aria-[invalid=true]:border-danger transition-colors duration-100',
         className
       )}
       {...props}

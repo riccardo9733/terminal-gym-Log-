@@ -5,12 +5,17 @@ import {
   Trash2,
   MessageSquare,
   History,
+  MoreHorizontal,
+  Timer,
+  Plus,
 } from 'lucide-react';
 import { WorkoutExercise, WorkoutSet } from '../../types/workout';
 import { SetRow } from './SetRow';
-import { Badge } from '../ui/badge';
+import { Lozenge } from '../ui/badge';
+import { MuscleTag } from '../ui/muscle-tag';
 import { Button } from '../ui/button';
-import { AsciiBox } from '../ui/ascii-box';
+import { Card } from '../ui/card';
+import { Input } from '../ui/input';
 import {
   Drawer,
   DrawerContent,
@@ -20,8 +25,8 @@ import {
   DrawerBody,
   DrawerFooter,
 } from '../ui/drawer';
-import { generateId, cn } from '../../lib/utils';
-import { MUSCLE_GROUPS_EN } from '../../data/default-exercises';
+import { generateId } from '../../lib/utils';
+import { MUSCLE_GROUPS_IT } from '../../data/default-exercises';
 
 interface ExerciseCardProps {
   exerciseIndex: number;
@@ -60,20 +65,18 @@ export function ExerciseCard({
     bestWeight > 0 &&
     exercise.sets.some((s) => s.completed && s.weight > bestWeight);
 
-  // Clean exercise name: strip redundant muscle suffix if present (e.g. "Spinte 30° (Petto)" -> "Spinte 30°")
   const cleanExerciseName = exercise.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
 
-  // Compute set labels: Warmups as [W] (or [W1], [W2] if multiple), working sets re-indexed from [01]
   const totalWarmups = exercise.sets.filter((s) => s.isWarmup).length;
   let warmupCount = 0;
   let workingCount = 0;
   const setLabels = exercise.sets.map((s) => {
     if (s.isWarmup) {
       warmupCount++;
-      return totalWarmups > 1 ? `[W${warmupCount}]` : '[W]';
+      return totalWarmups > 1 ? `R${warmupCount}` : 'R';
     } else {
       workingCount++;
-      return `[${String(workingCount).padStart(2, '0')}]`;
+      return String(workingCount);
     }
   });
 
@@ -163,275 +166,263 @@ export function ExerciseCard({
 
   return (
     <>
-      <AsciiBox
-        title={
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-muted-foreground font-bold">
-              #{(exerciseIndex + 1).toString().padStart(2, '0')}
-            </span>
-            <span
-              onClick={onOpenHistory}
-              className={`text-foreground font-bold transition-colors truncate ${
-                onOpenHistory ? 'hover:text-accent hover:underline cursor-pointer' : ''
-              }`}
-              title={onOpenHistory ? 'Tocca per aprire storico esercizio' : undefined}
-            >
-              {cleanExerciseName}
-            </span>
-            <Badge variant="outline" className="text-[9px] uppercase font-bold text-muted-foreground border-border/80">
-              {MUSCLE_GROUPS_EN[exercise.muscleGroup] || exercise.muscleGroup}
-            </Badge>
+      <Card elevation="default" className="p-4 space-y-3">
+        {/* Card Header */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                {exerciseIndex + 1}.
+              </span>
+              {onOpenHistory ? (
+                <button
+                  type="button"
+                  onClick={onOpenHistory}
+                  className="text-base leading-5 font-semibold text-foreground hover:text-primary text-left transition-colors cursor-pointer"
+                >
+                  {cleanExerciseName}
+                </button>
+              ) : (
+                <h2 className="text-base leading-5 font-semibold text-foreground m-0">
+                  {cleanExerciseName}
+                </h2>
+              )}
+              <MuscleTag muscleGroup={exercise.muscleGroup} />
+            </div>
+
+            {/* Subheader Metadata & Quick Controls */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {bestWeight !== undefined && bestWeight > 0 && (
+                <button
+                  type="button"
+                  onClick={onOpenHistory}
+                  disabled={!onOpenHistory}
+                  className="text-xs text-muted-foreground hover:text-foreground font-mono tabular-nums cursor-pointer disabled:cursor-default"
+                >
+                  Record: {bestWeight} kg
+                </button>
+              )}
+
+              {hasNewPR && (
+                <Lozenge variant="success">Nuovo record</Lozenge>
+              )}
+
+              <Button
+                type="button"
+                variant="default"
+                size="compact"
+                onClick={handleCycleRest}
+                className="font-mono tabular-nums"
+                title="Cambia intervallo di pausa"
+              >
+                <Timer className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>{exercise.restSeconds || 90}s</span>
+              </Button>
+
+              {(showNotes || exercise.notes) && (
+                <Button
+                  type="button"
+                  variant="subtle"
+                  size="compact"
+                  aria-pressed={showNotes}
+                  onClick={() => setShowNotes(!showNotes)}
+                >
+                  <MessageSquare className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Note</span>
+                </Button>
+              )}
+            </div>
           </div>
-        }
-        action={
-          <button
+
+          <Button
             type="button"
+            variant="subtle"
+            size="iconSm"
             onClick={() => setOptionsOpen(true)}
-            className="h-6 px-1.5 rounded-[2px] border border-border bg-secondary/60 text-muted-foreground hover:text-foreground hover:border-accent text-xs font-mono font-bold transition-colors select-none"
-            title="Opzioni esercizio"
+            aria-label={`Opzioni per ${cleanExerciseName}`}
           >
-            [···]
-          </button>
-        }
-        className="space-y-2.5"
-      >
-        {/* Subheader Badges & Quick Controls */}
-        <div className="flex items-center gap-2 flex-wrap text-[10px] font-mono pb-1 border-b border-border/40">
-          {bestWeight !== undefined && bestWeight > 0 && (
-            <span
-              className={cn(
-                'text-[10px] text-muted-foreground border border-border/70 bg-secondary/40 px-1.5 py-0.5 rounded-[2px] font-mono select-none',
-                onOpenHistory && 'cursor-pointer hover:text-foreground hover:border-border transition-all'
-              )}
-              onClick={onOpenHistory}
-              title={onOpenHistory ? 'Tocca per aprire storico PR' : undefined}
-            >
-              {`PR: ${bestWeight}kg`}
-            </span>
-          )}
-
-          {hasNewPR && (
-            <Badge variant="outline" className="text-[10px] bg-accent/15 text-accent font-bold border-accent/40 animate-pulse">
-              ★ NEW_PR!
-            </Badge>
-          )}
-
-          {/* Rest interval cycle button */}
-          <button
-            type="button"
-            onClick={handleCycleRest}
-            className="h-6 px-1.5 rounded-[2px] border border-border bg-secondary/60 text-muted-foreground hover:text-warning hover:border-warning/50 transition-colors flex items-center gap-1 tabular-nums"
-            title="Tocca per cambiare intervallo di riposo"
-          >
-            <span>{`[REST: ${exercise.restSeconds || 90}S]`}</span>
-          </button>
-
-          {/* Show note indicator only if notes exist or user opened them */}
-          {(showNotes || exercise.notes) && (
-            <button
-              type="button"
-              onClick={() => setShowNotes(!showNotes)}
-              className={cn(
-                'h-6 px-1.5 rounded-[2px] border transition-colors flex items-center gap-1 ml-auto',
-                exercise.notes
-                  ? 'border-accent/40 bg-accent/10 text-accent'
-                  : 'border-border bg-secondary/60 text-muted-foreground hover:text-foreground'
-              )}
-              title="Mostra / Nascondi campo note"
-            >
-              <MessageSquare className="h-2.5 w-2.5" />
-              <span>[NOTE]</span>
-            </button>
-          )}
+            <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </Button>
         </div>
 
         {/* Notes field */}
         {showNotes && (
-          <div className="pt-0.5">
-            <input
+          <div>
+            <Input
               type="text"
-              placeholder="Note di esecuzione / setup macchinario..."
+              aria-label={`Note per ${cleanExerciseName}`}
+              placeholder="Note di esecuzione o impostazione macchinario"
               value={exercise.notes || ''}
               onChange={(e) => onUpdateExercise({ notes: e.target.value })}
-              className="h-8 w-full rounded-[2px] border border-border bg-secondary/50 px-2 text-xs font-mono text-foreground placeholder:text-muted-foreground/35 focus:border-accent focus:outline-none"
             />
           </div>
         )}
 
-        {/* Sets Column Header */}
-        <div className="flex items-center gap-1.5 px-1.5 text-[9px] font-mono uppercase tracking-wider text-muted-foreground/80 select-none border-b border-border/30 pb-1">
-          <div className="w-9 text-center font-bold">SET</div>
-          <div className="w-16 text-center font-bold">PREV</div>
-          <div className="flex-1 text-center font-bold">KG</div>
-          <div className="flex-1 text-center font-bold">REPS</div>
-          <div className="w-11 text-center font-bold text-accent">LOG</div>
-          {exercise.sets.length > 1 && <div className="w-6 shrink-0" />}
-        </div>
-
-        {/* Sets Rows */}
+        {/* Sets Table */}
         <div className="space-y-1">
-          {exercise.sets.map((set, setIdx) => {
-            const prevSet = lastPerformanceSets?.[setIdx];
-            const precedingSet = setIdx > 0 ? exercise.sets[setIdx - 1] : undefined;
-            const fallbackWeight =
-              precedingSet && precedingSet.weight > 0 ? precedingSet.weight : bestWeight;
-            const fallbackReps =
-              precedingSet && precedingSet.reps > 0 ? precedingSet.reps : 8;
+          <div className="flex items-center gap-1.5 px-2 pb-1 border-b border-border text-xs font-semibold text-muted-foreground select-none">
+            <div className="w-9 text-center">Serie</div>
+            <div className="w-16 text-center">Prec.</div>
+            <div className="flex-1 text-center">Kg</div>
+            <div className="flex-1 text-center">Rip.</div>
+            <div className="w-10 text-center">Fatto</div>
+            {exercise.sets.length > 1 && <div className="w-8 shrink-0" />}
+          </div>
 
-            return (
-              <SetRow
-                key={set.id}
-                setIndex={setIdx + 1}
-                setLabel={setLabels[setIdx]}
-                set={set}
-                prevWeight={prevSet?.weight}
-                prevReps={prevSet?.reps}
-                fallbackWeight={fallbackWeight}
-                fallbackReps={fallbackReps}
-                canDelete={exercise.sets.length > 1}
-                onUpdate={(patch) => handleUpdateSet(set.id, patch)}
-                onToggleComplete={(autoFilled) => handleToggleComplete(set, autoFilled)}
-                onDelete={() => handleDeleteSet(set.id)}
-              />
-            );
-          })}
+          <div className="space-y-1.5">
+            {exercise.sets.map((set, setIdx) => {
+              const prevSet = lastPerformanceSets?.[setIdx];
+              const precedingSet = setIdx > 0 ? exercise.sets[setIdx - 1] : undefined;
+              const fallbackWeight =
+                precedingSet && precedingSet.weight > 0 ? precedingSet.weight : bestWeight;
+              const fallbackReps =
+                precedingSet && precedingSet.reps > 0 ? precedingSet.reps : 8;
+
+              return (
+                <SetRow
+                  key={set.id}
+                  setIndex={setIdx + 1}
+                  setLabel={setLabels[setIdx]}
+                  set={set}
+                  prevWeight={prevSet?.weight}
+                  prevReps={prevSet?.reps}
+                  fallbackWeight={fallbackWeight}
+                  fallbackReps={fallbackReps}
+                  canDelete={exercise.sets.length > 1}
+                  onUpdate={(patch) => handleUpdateSet(set.id, patch)}
+                  onToggleComplete={(autoFilled) => handleToggleComplete(set, autoFilled)}
+                  onDelete={() => handleDeleteSet(set.id)}
+                />
+              );
+            })}
+          </div>
         </div>
 
-        {/* Bottom Set Action (Simplified, no redundant + icon) */}
-        <div className="pt-1">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={handleAddSet}
-            className="w-full h-8 text-[11px] font-mono font-bold tracking-wider border-dashed border-border hover:border-accent hover:text-accent"
-          >
-            [ + ADD_SET ]
-          </Button>
-        </div>
-      </AsciiBox>
+        {/* Add Set Action */}
+        <Button
+          type="button"
+          variant="default"
+          size="sm"
+          onClick={handleAddSet}
+          className="w-full"
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>Aggiungi serie</span>
+        </Button>
+      </Card>
 
       {/* Exercise Options Bottom Drawer */}
       <Drawer open={optionsOpen} onOpenChange={setOptionsOpen}>
-        <DrawerContent className="max-h-[85dvh]">
+        <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle className="font-mono text-sm uppercase">
-              {exercise.name} // OPZIONI
-            </DrawerTitle>
-            <DrawerDescription className="font-mono text-xs">
-              {exercise.muscleGroup.toUpperCase()} • {exercise.sets.length} SERIE • RECUPERO{' '}
-              {exercise.restSeconds || 90}S
+            <DrawerTitle>{cleanExerciseName}</DrawerTitle>
+            <DrawerDescription>
+              {MUSCLE_GROUPS_IT[exercise.muscleGroup] || exercise.muscleGroup} · {exercise.sets.length} serie · Pausa {exercise.restSeconds || 90}s
             </DrawerDescription>
           </DrawerHeader>
 
-          <DrawerBody className="space-y-3 font-mono">
-            {/* 1. Sposta Su / Giù */}
+          <DrawerBody className="space-y-4">
+            {/* Move Up / Down */}
             <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="default"
                 disabled={exerciseIndex === 0}
                 onClick={() => {
                   onMoveUp();
                   setOptionsOpen(false);
                 }}
-                className="h-10 text-xs justify-start"
               >
-                <ChevronUp className="mr-1.5 h-3.5 w-3.5" />
-                [ SPOSTA SU ]
+                <ChevronUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Sposta su</span>
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="default"
                 disabled={exerciseIndex === totalExercises - 1}
                 onClick={() => {
                   onMoveDown();
                   setOptionsOpen(false);
                 }}
-                className="h-10 text-xs justify-start"
               >
-                <ChevronDown className="mr-1.5 h-3.5 w-3.5" />
-                [ SPOSTA GIÙ ]
+                <ChevronDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Sposta giù</span>
               </Button>
             </div>
 
-            {/* 2. Recupero / Rest Time Presets */}
-            <div className="rounded-[2px] border border-border bg-secondary/30 p-2.5 space-y-2">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>TEMPO DI RECUPERO:</span>
-                <span className="font-bold text-foreground tabular-nums">
+            {/* Rest Time Presets in sunken well */}
+            <div className="rounded-xl bg-muted p-3 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-muted-foreground">Tempo di pausa</span>
+                <span className="font-mono font-semibold text-foreground tabular-nums">
                   {exercise.restSeconds || 90}s
                 </span>
               </div>
-              <div className="grid grid-cols-6 gap-1">
+              <div className="grid grid-cols-6 gap-1.5">
                 {REST_PRESETS.map((seconds) => (
-                  <button
+                  <Button
                     key={seconds}
                     type="button"
-                    onClick={() => {
-                      onUpdateExercise({ restSeconds: seconds });
-                    }}
-                    className={cn(
-                      'h-8 rounded-[2px] border text-[10px] font-mono font-bold transition-colors tabular-nums',
-                      (exercise.restSeconds || 90) === seconds
-                        ? 'border-accent bg-accent/20 text-accent'
-                        : 'border-border bg-secondary/60 text-muted-foreground hover:text-foreground'
-                    )}
+                    variant="default"
+                    size="compact"
+                    aria-pressed={(exercise.restSeconds || 90) === seconds}
+                    onClick={() => onUpdateExercise({ restSeconds: seconds })}
+                    className="font-mono tabular-nums"
                   >
                     {seconds}s
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
 
-            {/* 3. Note Toggle / Edit */}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setShowNotes(true);
-                setOptionsOpen(false);
-              }}
-              className="w-full h-10 text-xs justify-start"
-            >
-              <MessageSquare className="mr-2 h-3.5 w-3.5" />
-              {exercise.notes ? '[ MODIFICA NOTE ]' : '[ AGGIUNGI NOTE ]'}
-            </Button>
-
-            {/* 4. Storico Esercizio */}
-            {onOpenHistory && (
+            {/* Notes & History */}
+            <div className="space-y-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="default"
+                onClick={() => {
+                  setShowNotes(true);
+                  setOptionsOpen(false);
+                }}
+                className="w-full justify-start"
+              >
+                <MessageSquare className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>{exercise.notes ? 'Modifica note' : 'Aggiungi note'}</span>
+              </Button>
+
+              {onOpenHistory && (
+                <Button
+                  type="button"
+                  variant="default"
+                  onClick={() => {
+                    setOptionsOpen(false);
+                    onOpenHistory();
+                  }}
+                  className="w-full justify-start"
+                >
+                  <History className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Vedi storico esercizio</span>
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant="default"
                 onClick={() => {
                   setOptionsOpen(false);
-                  onOpenHistory();
+                  onRemoveExercise();
                 }}
-                className="w-full h-10 text-xs justify-start text-foreground"
+                className="w-full justify-start"
               >
-                <History className="mr-2 h-3.5 w-3.5" />
-                [ VEDI STORICO ESERCIZIO ]
+                <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Rimuovi esercizio</span>
               </Button>
-            )}
-
-            {/* 5. Elimina Esercizio */}
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                setOptionsOpen(false);
-                onRemoveExercise();
-              }}
-              className="w-full h-10 text-xs justify-start text-destructive hover:bg-destructive/10"
-            >
-              <Trash2 className="mr-2 h-3.5 w-3.5" />
-              [ ✕ ELIMINA ESERCIZIO ]
-            </Button>
+            </div>
           </DrawerBody>
 
           <DrawerFooter>
-            <Button type="button" variant="outline" onClick={() => setOptionsOpen(false)}>
-              [ CHIUDI ]
+            <Button type="button" variant="default" onClick={() => setOptionsOpen(false)}>
+              Chiudi
             </Button>
           </DrawerFooter>
         </DrawerContent>

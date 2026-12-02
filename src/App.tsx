@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Play, RotateCcw, Plus, ChevronRight } from 'lucide-react';
 import { MobileAppShell } from './components/layout/MobileAppShell';
 import { TopStatusBar } from './components/layout/TopStatusBar';
 import { BottomDock, NavTab } from './components/layout/BottomDock';
@@ -10,7 +11,8 @@ import { AuthModal } from './components/workout/AuthModal';
 import { AuthScreen } from './components/workout/AuthScreen';
 import { RoutineEditorModal } from './components/workout/RoutineEditorModal';
 import { Button } from './components/ui/button';
-import { AsciiBox } from './components/ui/ascii-box';
+import { Card } from './components/ui/card';
+import { Count, Lozenge } from './components/ui/badge';
 import { useAuth } from './hooks/useAuth';
 import { useWakeLock } from './hooks/useWakeLock';
 import { useNetworkSync } from './hooks/useNetworkSync';
@@ -18,8 +20,9 @@ import { useRestTimer } from './hooks/useRestTimer';
 import { workoutService } from './services/workoutService';
 import { exerciseService } from './services/exerciseService';
 import { routineService } from './services/routineService';
+import { getExerciseHistory } from './services/exerciseHistoryService';
 import { getWeeklyTelemetry } from './services/statsService';
-import { MUSCLE_GROUPS_EN } from './data/default-exercises';
+import { MUSCLE_GROUPS_IT } from './data/default-exercises';
 import {
   WorkoutSession,
   WorkoutExercise,
@@ -125,10 +128,9 @@ export function App() {
 
   // Start new empty session
   const handleStartEmptyWorkout = () => {
-    const todayStr = new Date().toISOString().split('T')[0];
     const newSession: WorkoutSession = {
       id: generateId(),
-      title: `${todayStr}_SESSION`,
+      title: 'Sessione libera',
       status: 'active',
       startedAt: Date.now(),
       exercises: [],
@@ -143,12 +145,15 @@ export function App() {
 
   // Start session from a routine (scheda)
   const handleStartFromRoutine = (routine: WorkoutRoutine) => {
-    const bestWeightsMap: Record<string, number> = {};
-    Object.entries(userExercises).forEach(([id, meta]) => {
-      if (meta.bestWeight) bestWeightsMap[id] = meta.bestWeight;
+    const lastSetsMap: Record<string, Array<{ weight: number; reps: number; isWarmup?: boolean }>> = {};
+    routine.exercises.forEach((re) => {
+      const exHistory = getExerciseHistory(re.exerciseId, history, re.name, re.muscleGroup);
+      if (exHistory.lastPerformanceSets.length > 0) {
+        lastSetsMap[re.exerciseId] = exHistory.lastPerformanceSets;
+      }
     });
 
-    const session = routineService.createSessionFromRoutine(routine, bestWeightsMap);
+    const session = routineService.createSessionFromRoutine(routine, lastSetsMap);
     setActiveSession(session);
     workoutService.saveWorkout(userId, session);
 
@@ -339,11 +344,11 @@ export function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-[100dvh] max-w-md mx-auto flex flex-col items-center justify-center p-4 bg-background font-mono text-xs">
-        <div className="flex items-center gap-2 text-foreground">
-          <span className="text-accent font-bold animate-pulse select-none text-sm leading-none">■</span>
-          <span>INITIALIZING_SESSION...</span>
-        </div>
+      <div className="min-h-[100dvh] max-w-md mx-auto flex flex-col px-4 pt-16 pb-24 space-y-4 bg-background">
+        <div className="h-7 w-40 rounded-md bg-accent animate-pulse" />
+        <div className="h-24 w-full rounded-xl bg-accent animate-pulse" />
+        <div className="h-48 w-full rounded-lg bg-accent animate-pulse" />
+        <div className="h-36 w-full rounded-lg bg-accent animate-pulse" />
       </div>
     );
   }
@@ -397,169 +402,190 @@ export function App() {
               />
             ) : (
               /* Idle Workout Launcher Screen */
-              <div className="flex-1 flex flex-col space-y-3 px-3 pt-3 pb-24 font-mono">
-                {/* 1. Pre-workout Telemetry Quick Grid */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="border border-border bg-card p-2.5 rounded-[2px] space-y-1">
-                    <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
-                      <span>┌─[ LAST WORKOUT ]</span>
-                    </div>
-                    <div className="text-xl font-black font-mono text-foreground tabular-nums">
-                      {daysSinceLastWorkout === null
-                        ? 'NONE'
-                        : daysSinceLastWorkout === 0
-                        ? 'TODAY'
-                        : daysSinceLastWorkout === 1
-                        ? '1D AGO'
-                        : `${daysSinceLastWorkout}D AGO`}
-                    </div>
-                    <div className="text-[9px] text-muted-foreground/70 font-mono truncate">
-                      {lastSession ? formatDate(lastSession.startedAt).split(' ')[0] : 'No workouts recorded'}
-                    </div>
-                  </div>
-
-                  <div className="border border-border bg-card p-2.5 rounded-[2px] space-y-1">
-                    <div className="flex items-center justify-between text-[9px] font-mono text-muted-foreground uppercase tracking-wider">
-                      <span>┌─[ STREAK ]</span>
-                      {weeklyTelemetry.currentWeekWorkouts > 0 && (
-                        <span className="text-accent font-bold">7D: {weeklyTelemetry.currentWeekWorkouts}</span>
-                      )}
-                    </div>
-                    <div className="text-xl font-black font-mono text-accent tabular-nums">
-                      {weeklyTelemetry.activeStreakWeeks > 0 ? `${weeklyTelemetry.activeStreakWeeks}W` : '0W'}
-                    </div>
-                    <div className="text-[9px] text-muted-foreground/70 font-mono">
-                      {weeklyTelemetry.currentWeekWorkouts} sess. this week
-                    </div>
-                  </div>
+              <div className="flex-1 flex flex-col space-y-4 px-4 pt-4 pb-24 font-sans">
+                {/* Page Header */}
+                <div className="flex items-center justify-between gap-2">
+                  <h1 className="text-2xl leading-7 font-semibold text-foreground">
+                    Allenamento
+                  </h1>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={handleStartEmptyWorkout}
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Sessione libera</span>
+                  </Button>
                 </div>
 
-                {/* 2. Your Routines (1-Tap Direct Launch) */}
-                <AsciiBox
-                  title={`YOUR_ROUTINES (${routines.length})`}
-                  action={
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        variant="secondary"
-                        size="compact"
-                        onClick={handleStartEmptyWorkout}
-                        className="h-6 px-1.5 text-[10px] font-mono font-bold text-accent border-accent/40 hover:bg-accent/10 select-none"
-                        title="Start free / empty workout session"
-                      >
-                        [ + FREE SESSION ]
-                      </Button>
-                      <button
-                        type="button"
-                        onClick={() => setCurrentTab('routines')}
-                        className="text-[10px] font-mono text-muted-foreground hover:text-foreground flex items-center gap-0.5"
-                      >
-                        <span>[VIEW ALL]</span>
-                      </button>
-                    </div>
-                  }
-                >
-                  <div className="space-y-1.5">
-                    {routines.map((routine) => (
-                      <div
-                        key={routine.id}
-                        onClick={() => handleStartFromRoutine(routine)}
-                        className="flex items-center justify-between gap-2 p-2 rounded-[2px] border border-border/80 bg-secondary/50 hover:bg-secondary hover:border-accent active:scale-[0.99] transition-all cursor-pointer group select-none"
-                      >
-                        <div className="min-w-0 flex-1 truncate">
-                          <div className="flex items-center gap-1.5 truncate">
-                            <span className="text-xs font-bold font-mono text-foreground group-hover:text-accent transition-colors truncate">
-                              {routine.title}
-                            </span>
-                            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
-                              • {routine.exercises.length} ex.
-                            </span>
-                          </div>
-                        </div>
-
-                        <span className="text-[10px] font-mono font-bold text-accent shrink-0 border border-accent/40 bg-accent/10 px-1.5 py-0.5 rounded-[2px] group-hover:bg-accent group-hover:text-background transition-colors">
-                          [ ▶ START ]
-                        </span>
+                {/* 1. Pre-workout Summary Well */}
+                <Card elevation="sunken" className="p-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <div className="text-xs text-muted-foreground">
+                        Ultimo allenamento
                       </div>
-                    ))}
+                      <div className="text-lg font-semibold font-mono text-foreground tabular-nums">
+                        {daysSinceLastWorkout === null
+                          ? 'Nessuno'
+                          : daysSinceLastWorkout === 0
+                          ? 'Oggi'
+                          : daysSinceLastWorkout === 1
+                          ? 'Ieri'
+                          : `${daysSinceLastWorkout} giorni fa`}
+                      </div>
+                      <div className="text-xs text-subtlest truncate">
+                        {lastSession
+                          ? formatDate(lastSession.startedAt).split(' ')[0]
+                          : 'Nessuna sessione registrata'}
+                      </div>
+                    </div>
 
-                    {routines.length === 0 && (
-                      <button
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                        <span>Costanza</span>
+                        {weeklyTelemetry.currentWeekWorkouts > 0 && (
+                          <Lozenge variant="info">
+                            {weeklyTelemetry.currentWeekWorkouts} sett.
+                          </Lozenge>
+                        )}
+                      </div>
+                      <div className="text-lg font-semibold font-mono text-foreground tabular-nums">
+                        {weeklyTelemetry.activeStreakWeeks > 0
+                          ? `${weeklyTelemetry.activeStreakWeeks} sett.`
+                          : '0 sett.'}
+                      </div>
+                      <div className="text-xs text-subtlest">
+                        {weeklyTelemetry.currentWeekWorkouts} sessioni questa settimana
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* 2. Your Routines (1-Tap Direct Launch) */}
+                <Card elevation="default" className="p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-base leading-5 font-semibold text-foreground">
+                        Le tue schede
+                      </h2>
+                      <Count>{routines.length}</Count>
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="subtle"
+                      size="compact"
+                      onClick={() => setCurrentTab('routines')}
+                    >
+                      <span>Vedi tutte</span>
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    </Button>
+                  </div>
+
+                  {routines.length > 0 ? (
+                    <div className="divide-y divide-border">
+                      {routines.map((routine) => (
+                        <button
+                          key={routine.id}
+                          type="button"
+                          onClick={() => handleStartFromRoutine(routine)}
+                          className="w-full flex items-center justify-between gap-3 py-2.5 px-1 text-left hover:bg-accent rounded-md transition-colors cursor-pointer group"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-medium text-foreground group-hover:text-primary truncate">
+                              {routine.title}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {routine.exercises.length} esercizi
+                            </div>
+                          </div>
+
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-primary shrink-0">
+                            <Play className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                            <span>Avvia</span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="py-4 text-center space-y-2">
+                      <p className="text-sm text-muted-foreground">
+                        Nessuna scheda salvata finora.
+                      </p>
+                      <Button
                         type="button"
+                        variant="default"
+                        size="sm"
                         onClick={() => {
                           setRoutineToEdit(null);
                           setRoutineEditorOpen(true);
                         }}
-                        className="w-full py-3 rounded-[2px] border border-dashed border-border bg-secondary/20 text-xs font-mono text-muted-foreground hover:text-accent hover:border-accent transition-colors text-center"
                       >
-                        [ + CREATE YOUR FIRST ROUTINE ]
-                      </button>
-                    )}
-                  </div>
-                </AsciiBox>
+                        <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Crea la prima scheda</span>
+                      </Button>
+                    </div>
+                  )}
+                </Card>
 
-                {/* 3. Last Session Performed (with ASCII Tree) */}
+                {/* 3. Last Session Performed */}
                 {lastSession ? (
-                  <AsciiBox
-                    title="LAST_SESSION"
-                    action={
+                  <Card elevation="default" className="p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-base leading-5 font-semibold text-foreground">
+                        Ultima sessione
+                      </h2>
                       <Button
-                        variant="secondary"
+                        variant="default"
                         size="compact"
                         onClick={() => handleStartFromHistoryTemplate(lastSession)}
-                        className="text-[10px]"
-                        title="Repeat exercises from this session"
                       >
-                        [ ↻ REPEAT ]
+                        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Ripeti</span>
                       </Button>
-                    }
-                  >
+                    </div>
+
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs font-mono">
-                        <span className="font-bold text-foreground truncate max-w-[190px]">
-                          {lastSession.title} · {formatDate(lastSession.startedAt).split(' ')[0]}
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-foreground truncate">
+                          {lastSession.title.replace(/_\d{4}-\d{2}-\d{2}$/, '')} ·{' '}
+                          {formatDate(lastSession.startedAt).split(' ')[0]}
                         </span>
-                        <span className="text-[10px] text-muted-foreground tabular-nums shrink-0">
-                          {lastSessionSetsCount} sets │ {lastSessionVolume.toLocaleString()}kg
-                          {lastSessionDurationSec > 0 && ` │ ${formatDuration(lastSessionDurationSec)}`}
+                        <span className="text-muted-foreground font-mono tabular-nums shrink-0">
+                          {lastSessionSetsCount} serie · {lastSessionVolume.toLocaleString()} kg
+                          {lastSessionDurationSec > 0 && ` · ${formatDuration(lastSessionDurationSec)}`}
                         </span>
                       </div>
 
-                      {/* ASCII Tree Exercise Preview */}
-                      <div className="font-mono text-xs text-muted-foreground space-y-0.5 pt-1 border-t border-border/40">
-                        {lastSession.exercises.slice(0, 3).map((ex, idx, arr) => {
-                          const isLast = idx === arr.length - 1 && lastSession.exercises.length <= 3;
-                          const prefix = isLast ? '└─' : '├─';
-                          const muscleName = MUSCLE_GROUPS_EN[ex.muscleGroup as MuscleGroup] || ex.muscleGroup;
+                      <div className="space-y-1 pt-2 border-t border-border text-xs text-muted-foreground">
+                        {lastSession.exercises.slice(0, 3).map((ex, idx) => {
+                          const muscleName =
+                            MUSCLE_GROUPS_IT[ex.muscleGroup as MuscleGroup] || ex.muscleGroup;
                           return (
-                            <div key={ex.exerciseId + idx} className="truncate text-[11px]">
-                              <span className="text-accent/70 select-none mr-1.5">{prefix}</span>
-                              <span className="text-foreground">{ex.name}</span>
-                              <span className="text-muted-foreground/60 text-[10px] ml-1">
-                                ({muscleName})
-                              </span>
+                            <div key={ex.exerciseId + idx} className="truncate">
+                              <span className="text-foreground font-medium">{ex.name}</span>{' '}
+                              <span className="text-subtlest">({muscleName})</span>
                             </div>
                           );
                         })}
                         {lastSession.exercises.length > 3 && (
-                          <div className="truncate text-[11px]">
-                            <span className="text-accent/70 select-none mr-1.5">└─</span>
-                            <span className="text-muted-foreground/80">
-                              +{lastSession.exercises.length - 3} more movements
-                            </span>
+                          <div className="text-subtlest">
+                            +{lastSession.exercises.length - 3} altri esercizi
                           </div>
                         )}
                       </div>
                     </div>
-                  </AsciiBox>
+                  </Card>
                 ) : (
-                  <div className="rounded-[2px] border border-dashed border-border bg-card/30 p-6 text-center space-y-1">
-                    <p className="text-xs font-mono font-bold text-muted-foreground uppercase">
-                      NO_PREVIOUS_SESSIONS
+                  <Card elevation="sunken" className="p-6 text-center space-y-1">
+                    <h3 className="text-base font-semibold text-foreground">
+                      Nessuna sessione precedente
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      Lo storico dei tuoi allenamenti e i progressi appariranno qui.
                     </p>
-                    <p className="text-[10px] font-mono text-muted-foreground/60">
-                      Your workout history and progression will appear here.
-                    </p>
-                  </div>
+                  </Card>
                 )}
               </div>
             )}

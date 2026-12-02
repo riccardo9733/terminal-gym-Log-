@@ -1,3 +1,4 @@
+import { Activity, History, ClipboardList } from 'lucide-react';
 import { cn, formatDuration } from '../../lib/utils';
 
 export type NavTab = 'workout' | 'history' | 'routines';
@@ -18,54 +19,64 @@ export function BottomDock({
   activeRestSeconds,
 }: BottomDockProps) {
   const getWorkoutLabel = () => {
-    if (!hasActiveWorkout) return 'SESSION';
+    if (!hasActiveWorkout) return 'Sessione';
     if (activeRestSeconds !== undefined && activeRestSeconds > 0) {
-      return `REST ${activeRestSeconds}s`;
+      return `Pausa ${activeRestSeconds}s`;
     }
     if (elapsedSeconds !== undefined && elapsedSeconds > 0) {
       return formatDuration(elapsedSeconds);
     }
-    return 'SESSION*';
+    return 'In corso';
   };
 
-  const tabs: { id: NavTab; index: number; label: string }[] = [
-    { id: 'workout', index: 0, label: getWorkoutLabel() },
-    { id: 'history', index: 1, label: 'LOGS' },
-    { id: 'routines', index: 2, label: 'ROUTINES' },
+  const tabs: { id: NavTab; label: string; icon: typeof Activity }[] = [
+    { id: 'workout', label: getWorkoutLabel(), icon: Activity },
+    { id: 'history', label: 'Storico', icon: History },
+    { id: 'routines', label: 'Schede', icon: ClipboardList },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] font-mono">
-      <div className="mx-auto flex h-11 max-w-md items-center justify-between px-1">
-        {tabs.map((tab, idx) => {
+    <nav
+      aria-label="Navigazione principale"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] font-sans"
+    >
+      <div
+        role="tablist"
+        aria-label="Sezioni dell'app"
+        className="mx-auto flex h-12 max-w-md items-stretch px-2"
+      >
+        {tabs.map((tab) => {
           const isActive = currentTab === tab.id;
-          const isWorkoutTab = tab.id === 'workout';
-          const isBackgroundActiveWorkout = isWorkoutTab && hasActiveWorkout && !isActive;
+          const Icon = tab.icon;
+          const isBackgroundActive = tab.id === 'workout' && hasActiveWorkout && !isActive;
 
           return (
-            <div key={tab.id} className="flex-1 flex items-center h-full min-w-0">
-              <button
-                type="button"
-                onClick={() => onTabChange(tab.id)}
-                className={cn(
-                  'flex-1 h-9 mx-0.5 flex items-center justify-center text-xs font-mono tracking-wider uppercase transition-all select-none rounded-[2px] truncate px-1',
-                  isActive
-                    ? 'bg-accent text-background font-extrabold border border-accent'
-                    : isBackgroundActiveWorkout
-                    ? 'border border-accent/80 bg-accent/15 text-accent font-bold animate-pulse'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60 active:bg-secondary border border-transparent'
-                )}
-                title={tab.label}
-              >
-                <span className="truncate">
-                  {tab.index}:{tab.label}
-                  {isActive && !tab.label.includes('*') && !hasActiveWorkout ? '*' : ''}
-                </span>
-              </button>
-              {idx < tabs.length - 1 && (
-                <span className="text-border select-none text-xs px-0.5 shrink-0">│</span>
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onTabChange(tab.id)}
+              className={cn(
+                'relative flex-1 flex items-center justify-center gap-1.5 px-2 text-sm font-medium rounded-md transition-colors duration-100 select-none cursor-pointer',
+                isActive
+                  ? 'text-selected-foreground'
+                  : isBackgroundActive
+                  ? 'text-info-text hover:bg-accent'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
               )}
-            </div>
+            >
+              <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className={cn('truncate', hasActiveWorkout && tab.id === 'workout' && 'tabular-nums font-mono text-xs font-medium')}>
+                {tab.label}
+              </span>
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-3 bottom-0 h-0.5 bg-primary rounded-full"
+                />
+              )}
+            </button>
           );
         })}
       </div>

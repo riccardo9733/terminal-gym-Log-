@@ -2,76 +2,109 @@ import tailwindcssAnimate from "tailwindcss-animate";
 
 /** @type {import('tailwindcss').Config} */
 export default {
-  darkMode: ["class"],
+  darkMode: ["class", '[data-theme="dark"]'],
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       fontFamily: {
-        mono: [
-          "'GT America Mono'",
-          "Berkeley Mono",
-          "JetBrains Mono",
-          "Geist Mono",
-          "ui-monospace",
-          "SFMono-Regular",
-          "monospace",
-        ],
-        sans: [
-          "SuisseIntl",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          "Helvetica",
-          "Arial",
-          "sans-serif",
-        ],
+        sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
       },
       borderRadius: {
         none: "0px",
-        DEFAULT: "2px",
-        sm: "1px",
-        md: "2px",
-        lg: "2px",
-        xl: "4px",
-        "2xl": "4px",
+        xs: "var(--radius-xs)",
+        sm: "var(--radius-sm)",
+        DEFAULT: "var(--radius-md)",
+        md: "var(--radius-md)",
+        lg: "var(--radius-lg)",
+        xl: "var(--radius-xl)",
+        "2xl": "var(--radius-xl)",
+      },
+      boxShadow: {
+        raised: "var(--shadow-raised)",
+        overlay: "var(--shadow-overlay)",
       },
       colors: {
-        background: "rgb(var(--background) / <alpha-value>)",
-        foreground: "rgb(var(--foreground) / <alpha-value>)",
-        card: {
-          DEFAULT: "rgb(var(--card) / <alpha-value>)",
-          foreground: "rgb(var(--card-foreground) / <alpha-value>)",
+        background: "var(--background)",
+        foreground: "var(--foreground)",
+        muted: {
+          DEFAULT: "var(--muted)",
+          foreground: "var(--muted-foreground)",
         },
+        subtlest: "var(--subtlest)",
+        disabled: "var(--disabled)",
         popover: {
-          DEFAULT: "rgb(var(--popover) / <alpha-value>)",
-          foreground: "rgb(var(--popover-foreground) / <alpha-value>)",
+          DEFAULT: "var(--popover)",
+          foreground: "var(--foreground)",
         },
+        card: {
+          DEFAULT: "var(--background)",
+          foreground: "var(--foreground)",
+        },
+        blanket: "var(--blanket)",
+        accent: {
+          DEFAULT: "var(--accent)",
+          pressed: "var(--accent-pressed)",
+          foreground: "var(--foreground)",
+        },
+        border: {
+          DEFAULT: "var(--border)",
+          bold: "var(--border-bold)",
+        },
+        input: {
+          DEFAULT: "var(--input)",
+          hover: "var(--input-hover)",
+        },
+        ring: "var(--ring)",
         primary: {
-          DEFAULT: "rgb(var(--primary) / <alpha-value>)",
-          foreground: "rgb(var(--primary-foreground) / <alpha-value>)",
+          DEFAULT: "var(--primary)",
+          hover: "var(--primary-hover)",
+          pressed: "var(--primary-pressed)",
+          foreground: "var(--primary-foreground)",
+        },
+        selected: {
+          DEFAULT: "var(--selected)",
+          foreground: "var(--selected-foreground)",
         },
         secondary: {
-          DEFAULT: "rgb(var(--secondary) / <alpha-value>)",
-          foreground: "rgb(var(--secondary-foreground) / <alpha-value>)",
+          DEFAULT: "var(--muted)",
+          foreground: "var(--foreground)",
         },
-        muted: {
-          DEFAULT: "rgb(var(--muted) / <alpha-value>)",
-          foreground: "rgb(var(--muted-foreground) / <alpha-value>)",
+        info: {
+          DEFAULT: "var(--info)",
+          text: "var(--info-text)",
+          bg: "var(--info-bg)",
+          bold: "var(--info-bold)",
         },
-        accent: {
-          DEFAULT: "rgb(var(--accent) / <alpha-value>)",
-          foreground: "rgb(var(--accent-foreground) / <alpha-value>)",
-        },
-        destructive: {
-          DEFAULT: "rgb(var(--destructive) / <alpha-value>)",
-          foreground: "rgb(var(--destructive-foreground) / <alpha-value>)",
+        success: {
+          DEFAULT: "var(--success)",
+          text: "var(--success-text)",
+          bg: "var(--success-bg)",
+          bold: "var(--success-bold)",
         },
         warning: {
-          DEFAULT: "rgb(var(--warning) / <alpha-value>)",
-          foreground: "rgb(var(--warning-foreground) / <alpha-value>)",
+          DEFAULT: "var(--warning)",
+          text: "var(--warning-text)",
+          bg: "var(--warning-bg)",
+          bold: "var(--warning-bold)",
         },
-        border: "rgb(var(--border))",
-        input: "rgb(var(--input))",
-        ring: "rgb(var(--accent) / <alpha-value>)",
+        danger: {
+          DEFAULT: "var(--danger)",
+          text: "var(--danger-text)",
+          bg: "var(--danger-bg)",
+          bold: "var(--danger-bold)",
+          "bold-hover": "var(--danger-bold-hover)",
+        },
+        destructive: {
+          DEFAULT: "var(--danger-bold)",
+          foreground: "#ffffff",
+        },
+        discovery: {
+          DEFAULT: "var(--discovery)",
+          text: "var(--discovery-text)",
+          bg: "var(--discovery-bg)",
+          bold: "var(--discovery-bold)",
+        },
       },
       maxWidth: {
         mobile: "430px",

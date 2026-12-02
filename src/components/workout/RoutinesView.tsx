@@ -5,11 +5,16 @@ import {
   Edit2,
   Copy,
   Trash2,
+  MoreHorizontal,
+  Plus,
+  Play,
+  Search,
 } from 'lucide-react';
 import { WorkoutRoutine, WorkoutSession, MuscleGroup } from '../../types/workout';
 import { Button } from '../ui/button';
-import { Badge } from '../ui/badge';
-import { AsciiBox } from '../ui/ascii-box';
+import { Count } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Input } from '../ui/input';
 import {
   Drawer,
   DrawerContent,
@@ -22,7 +27,8 @@ import {
 import { generateId } from '../../lib/utils';
 import { getRoutineAnalytics, RoutineAnalytics } from '../../services/statsService';
 import { formatDelta } from '../../lib/asciiStats';
-import { MUSCLE_GROUPS_EN } from '../../data/default-exercises';
+import { MUSCLE_GROUPS_IT } from '../../data/default-exercises';
+import { MuscleDistributionChart } from './MuscleDistributionChart';
 
 interface RoutinesViewProps {
   routines: WorkoutRoutine[];
@@ -46,6 +52,7 @@ export function RoutinesView({
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedRoutineIds, setExpandedRoutineIds] = useState<Record<string, boolean>>({});
   const [routineOptionsTarget, setRoutineOptionsTarget] = useState<WorkoutRoutine | null>(null);
+  const [deleteConfirmTarget, setDeleteConfirmTarget] = useState<WorkoutRoutine | null>(null);
 
   const toggleExpand = (id: string) => {
     setExpandedRoutineIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -58,11 +65,14 @@ export function RoutinesView({
       (r) =>
         r.title.toLowerCase().includes(q) ||
         r.description?.toLowerCase().includes(q) ||
-        r.exercises.some((e) => e.name.toLowerCase().includes(q) || e.muscleGroup.toLowerCase().includes(q))
+        r.exercises.some(
+          (e) =>
+            e.name.toLowerCase().includes(q) ||
+            (MUSCLE_GROUPS_IT[e.muscleGroup] || e.muscleGroup).toLowerCase().includes(q)
+        )
     );
   }, [routines, searchQuery]);
 
-  // Compute analytics map for routines
   const analyticsMap = useMemo(() => {
     const map: Record<string, RoutineAnalytics> = {};
     routines.forEach((r) => {
@@ -75,7 +85,7 @@ export function RoutinesView({
     const cloned: WorkoutRoutine = {
       ...routine,
       id: generateId(),
-      title: `${routine.title}_COPY`,
+      title: `${routine.title} (copia)`,
       createdAt: Date.now(),
       updatedAt: Date.now(),
       lastPerformedAt: undefined,
@@ -86,123 +96,114 @@ export function RoutinesView({
   const selectedTargetAnalytics = routineOptionsTarget ? analyticsMap[routineOptionsTarget.id] : null;
 
   return (
-    <div className="flex-1 flex flex-col space-y-3 px-3 pt-3 pb-24 font-mono">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/80 pb-2">
-        <div className="flex items-center gap-1.5">
-          <span className="text-accent font-bold">&gt;</span>
-          <h2 className="text-xs font-bold font-mono tracking-wider uppercase text-foreground">
-            ROUTINES // BLUEPRINTS ({routines.length})
-          </h2>
+    <div className="flex-1 flex flex-col space-y-4 px-4 pt-4 pb-24 font-sans">
+      {/* Page Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl leading-7 font-semibold text-foreground">Schede</h1>
+          <Count>{routines.length}</Count>
         </div>
 
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={onCreateNewRoutine}
-          className="h-8 px-2.5 text-[10px] font-mono font-bold"
-        >
-          [ + NEW ROUTINE ]
+        <Button variant="primary" size="sm" onClick={onCreateNewRoutine}>
+          <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          <span>Nuova scheda</span>
         </Button>
       </div>
 
-      {/* Shell Command Input - only shown if routines >= 5 */}
+      {/* Search input when routines >= 5 */}
       {routines.length >= 5 && (
-        <div className="relative flex items-center border border-border bg-card px-2.5 py-1.5 text-xs rounded-[2px]">
-          <span className="text-accent font-bold mr-2 select-none">$ grep</span>
-          <input
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <Input
             type="text"
-            placeholder="routine_or_exercise..."
+            aria-label="Cerca tra le schede"
+            placeholder="Cerca scheda o esercizio"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-7 w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/40 focus:outline-none"
+            className="pl-9"
           />
-          <span className="text-accent animate-pulse font-mono select-none">█</span>
         </div>
       )}
 
-      {/* Routines Empty State */}
+      {/* Empty State */}
       {routines.length === 0 && (
-        <div className="rounded-[2px] border border-dashed border-border bg-card/30 p-8 text-center space-y-2">
-          <p className="text-xs font-mono font-bold text-muted-foreground uppercase">
-            NO_ROUTINES_FOUND
-          </p>
-          <p className="text-[11px] font-mono text-muted-foreground/60 max-w-xs mx-auto">
-            Create your first workout routine to start each session in 1 click.
-          </p>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onCreateNewRoutine}
-            className="text-xs font-mono mt-2"
-          >
-            [ + CREATE ROUTINE ]
+        <Card elevation="sunken" className="p-8 text-center space-y-3">
+          <div className="space-y-1">
+            <h3 className="text-base font-semibold text-foreground">
+              Nessuna scheda salvata
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+              Crea una scheda con i tuoi esercizi preferiti per avviare ogni allenamento con un tocco.
+            </p>
+          </div>
+          <Button variant="primary" onClick={onCreateNewRoutine}>
+            <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>Crea prima scheda</span>
           </Button>
-        </div>
+        </Card>
       )}
 
-      {/* Routines Blueprint Stack */}
+      {/* Routines List */}
       <div className="space-y-3">
-        {filteredRoutines.map((routine, idx) => {
+        {filteredRoutines.map((routine) => {
           const isExpanded = Boolean(expandedRoutineIds[routine.id]);
           const analytics = analyticsMap[routine.id];
 
           return (
-            <AsciiBox
-              key={routine.id}
-              title={
-                <div className="flex items-center gap-1.5 truncate">
-                  <span className="text-muted-foreground">
-                    [{String(idx + 1).padStart(2, '0')}]
-                  </span>
-                  <span className="text-foreground font-black truncate">
-                    {routine.title}
-                  </span>
-                  <Badge variant="outline" className="text-[9px]">
-                    {`${routine.exercises.length} EX.`}
-                  </Badge>
+            <Card key={routine.id} elevation="default" className="p-4 space-y-3">
+              {/* Header */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base leading-5 font-semibold text-foreground truncate">
+                      {routine.title}
+                    </h2>
+                    <Count>{routine.exercises.length} es.</Count>
+                  </div>
+                  {routine.description && (
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {routine.description}
+                    </p>
+                  )}
                 </div>
-              }
-              action={
-                <button
-                  type="button"
-                  onClick={() => setRoutineOptionsTarget(routine)}
-                  className="h-6 px-1.5 rounded-[2px] border border-border bg-secondary/80 text-xs font-mono font-bold text-muted-foreground hover:text-foreground hover:border-accent transition-colors select-none"
-                  title="Routine options"
-                >
-                  [···]
-                </button>
-              }
-              className="space-y-2 hover:border-accent/60 transition-colors"
-            >
-              {routine.description && (
-                <p className="text-xs font-mono text-muted-foreground line-clamp-2">
-                  {routine.description}
-                </p>
-              )}
 
-              {/* Blueprint Telemetry bar */}
-              <div className="flex items-center justify-between flex-wrap gap-2 text-[10px] font-mono text-muted-foreground bg-secondary/20 p-1.5 rounded-[2px]">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-foreground font-semibold">
-                    {analytics?.plannedSetsTotal || 0} target sets
+                <Button
+                  type="button"
+                  variant="subtle"
+                  size="iconSm"
+                  onClick={() => setRoutineOptionsTarget(routine)}
+                  aria-label={`Opzioni per ${routine.title}`}
+                >
+                  <MoreHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              </div>
+
+              {/* Telemetry summary */}
+              <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-muted-foreground font-mono tabular-nums">
+                <div className="flex items-center gap-3">
+                  <span className="text-foreground font-medium">
+                    {analytics?.plannedSetsTotal || 0} serie
                   </span>
-                  <span>REST: {routine.defaultRestSeconds ?? 90}s</span>
+                  <span>Pausa {routine.defaultRestSeconds ?? 90}s</span>
                 </div>
 
                 {analytics && analytics.executionCount > 0 ? (
-                  <div className="flex items-center gap-2 text-[10px] tabular-nums">
-                    <span>EXEC: <strong className="text-foreground">{analytics.executionCount}x</strong></span>
+                  <div className="flex items-center gap-2">
+                    <span>{analytics.executionCount} sessioni</span>
                     {analytics.avgDurationMinutes > 0 && (
-                      <span>AVG: ~{analytics.avgDurationMinutes}m</span>
+                      <span>~{analytics.avgDurationMinutes} min</span>
                     )}
                     {analytics.tonnageProgressionDeltaPercent !== undefined && (
                       <span
-                        className={`font-bold ${
+                        className={`font-semibold ${
                           analytics.tonnageProgressionDeltaPercent > 0
-                            ? 'text-accent'
+                            ? 'text-success-text'
                             : analytics.tonnageProgressionDeltaPercent < 0
-                            ? 'text-destructive'
+                            ? 'text-danger-text'
                             : 'text-muted-foreground'
                         }`}
                       >
@@ -211,69 +212,61 @@ export function RoutinesView({
                     )}
                   </div>
                 ) : (
-                  <span className="text-[9px] text-muted-foreground/60">
-                    NOT YET PERFORMED
-                  </span>
+                  <span className="font-sans text-subtlest">Mai eseguita</span>
                 )}
               </div>
 
-              {/* Muscle distribution compact inline text */}
+              {/* Muscle distribution inline */}
               {analytics && analytics.plannedMuscleSplit.length > 0 && (
-                <div className="text-[9px] font-mono text-muted-foreground truncate pt-0.5">
-                  <span className="text-foreground/70 uppercase font-bold mr-1.5 select-none">
-                    SPLIT:
-                  </span>
-                  <span>
-                    {analytics.plannedMuscleSplit
-                      .map((split) => {
-                        const muscleLabel =
-                          MUSCLE_GROUPS_EN[split.muscleGroup as MuscleGroup] || split.muscleGroup;
-                        return `${muscleLabel.toUpperCase()}:${split.sets}s`;
-                      })
-                      .join(' · ')}
-                  </span>
+                <div className="text-xs text-muted-foreground truncate">
+                  {analytics.plannedMuscleSplit
+                    .map((split) => {
+                      const muscleLabel =
+                        MUSCLE_GROUPS_IT[split.muscleGroup as MuscleGroup] || split.muscleGroup;
+                      return `${muscleLabel}: ${split.sets}`;
+                    })
+                    .join(' · ')}
                 </div>
               )}
 
-              {/* Accordion: ASCII tree of exercises */}
-              <div className="border-t border-border/50 pt-1.5 space-y-1">
+              {/* Expandable Exercise Details */}
+              <div className="border-t border-border pt-2 space-y-2">
                 <button
                   type="button"
                   onClick={() => toggleExpand(routine.id)}
-                  className="flex items-center gap-1 text-[11px] font-mono text-accent hover:underline select-none"
+                  aria-expanded={isExpanded}
+                  className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline cursor-pointer"
                 >
                   {isExpanded ? (
                     <>
-                      <ChevronDown className="h-3.5 w-3.5" />
-                      <span>▾ Hide exercise details</span>
+                      <ChevronDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Nascondi esercizi</span>
                     </>
                   ) : (
                     <>
-                      <ChevronRight className="h-3.5 w-3.5" />
-                      <span>▸ Show details ({routine.exercises.length} movements)</span>
+                      <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Mostra esercizi ({routine.exercises.length})</span>
                     </>
                   )}
                 </button>
 
                 {isExpanded && (
-                  <div className="pt-1.5 font-mono text-xs text-muted-foreground space-y-1 pl-1 border-l border-border/40 ml-1.5">
+                  <div className="space-y-1.5 pt-1">
                     {routine.exercises.map((ex, eIdx) => {
-                      const isLast = eIdx === routine.exercises.length - 1;
-                      const prefix = isLast ? '└─' : '├─';
-                      const muscleLabel = MUSCLE_GROUPS_EN[ex.muscleGroup as MuscleGroup] || ex.muscleGroup;
+                      const muscleLabel =
+                        MUSCLE_GROUPS_IT[ex.muscleGroup as MuscleGroup] || ex.muscleGroup;
                       return (
-                        <div key={ex.exerciseId + eIdx} className="flex items-center justify-between text-[11px] truncate">
-                          <div className="truncate pr-2">
-                            <span className="text-accent mr-1.5 select-none">{prefix}</span>
-                            <span className="text-foreground font-semibold">{ex.name}</span>
-                            <span className="text-muted-foreground/60 text-[10px] ml-1">
-                              ({muscleLabel})
-                            </span>
+                        <div
+                          key={ex.exerciseId + eIdx}
+                          className="flex items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="truncate">
+                            <span className="text-foreground font-medium">{ex.name}</span>{' '}
+                            <span className="text-subtlest">({muscleLabel})</span>
                           </div>
-                          <div className="shrink-0 tabular-nums text-[10px] text-muted-foreground">
+                          <div className="shrink-0 font-mono tabular-nums text-muted-foreground">
                             {ex.targetSets}×{ex.defaultReps}
-                            {ex.defaultWeight ? ` @ ${ex.defaultWeight}kg` : ''}
-                            {ex.restSeconds ? ` [REST: ${ex.restSeconds}s]` : ''}
+                            {ex.defaultWeight ? ` · ${ex.defaultWeight} kg` : ''}
                           </div>
                         </div>
                       );
@@ -282,100 +275,75 @@ export function RoutinesView({
                 )}
               </div>
 
-              {/* Start Routine Action: Secondary with accent border */}
-              <div className="pt-0.5">
-                <Button
-                  variant="secondary"
-                  size="default"
-                  onClick={() => onStartRoutine(routine)}
-                  className="w-full text-xs font-mono font-bold tracking-wider h-9 border-accent/60 text-accent hover:bg-accent/10 active:bg-accent/20"
-                  title="Start workout from this routine"
-                >
-                  [ ▶ START ROUTINE ↵ ]
-                </Button>
-              </div>
-            </AsciiBox>
+              {/* Start Routine Action */}
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => onStartRoutine(routine)}
+                className="w-full"
+              >
+                <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Avvia allenamento</span>
+              </Button>
+            </Card>
           );
         })}
       </div>
 
-      {/* Routine Detail & Options Bottom Drawer */}
+      {/* Routine Options Bottom Drawer */}
       <Drawer
         open={Boolean(routineOptionsTarget)}
         onOpenChange={(open) => !open && setRoutineOptionsTarget(null)}
       >
-        <DrawerContent className="max-h-[85dvh] font-mono">
+        <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle className="font-mono text-sm uppercase">
-              {routineOptionsTarget?.title} // OPTIONS
-            </DrawerTitle>
-            <DrawerDescription className="font-mono text-xs">
-              {routineOptionsTarget?.exercises.length} PRESET EXERCISES
+            <DrawerTitle>{routineOptionsTarget?.title}</DrawerTitle>
+            <DrawerDescription>
+              {routineOptionsTarget?.exercises.length} esercizi preimpostati
             </DrawerDescription>
           </DrawerHeader>
 
-          <DrawerBody className="space-y-3 font-mono">
-            {/* Telemetry specs pane */}
+          <DrawerBody className="space-y-4">
             {selectedTargetAnalytics && (
-              <div className="border border-border bg-secondary/20 p-2.5 rounded-[2px] space-y-2">
-                <div className="text-[10px] font-mono font-bold uppercase text-foreground border-b border-border/40 pb-1">
-                  ┌─[ ROUTINE TELEMETRY // BLUEPRINT METRICS ]
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 text-center text-[10px]">
-                  <div className="border border-border bg-card p-1.5 rounded-[2px]">
-                    <div className="text-[8px] text-muted-foreground uppercase">TOTAL SETS</div>
-                    <div className="text-xs font-black text-foreground tabular-nums">
+              <Card elevation="sunken" className="p-4 space-y-3">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div>
+                    <div className="text-xs text-muted-foreground">Serie</div>
+                    <div className="text-base font-semibold font-mono text-foreground tabular-nums">
                       {selectedTargetAnalytics.plannedSetsTotal}
                     </div>
                   </div>
-                  <div className="border border-border bg-card p-1.5 rounded-[2px]">
-                    <div className="text-[8px] text-muted-foreground uppercase">EXECUTIONS</div>
-                    <div className="text-xs font-black text-foreground tabular-nums">
-                      {selectedTargetAnalytics.executionCount}x
+                  <div>
+                    <div className="text-xs text-muted-foreground">Sessioni</div>
+                    <div className="text-base font-semibold font-mono text-foreground tabular-nums">
+                      {selectedTargetAnalytics.executionCount}
                     </div>
                   </div>
-                  <div className="border border-border bg-card p-1.5 rounded-[2px]">
-                    <div className="text-[8px] text-muted-foreground uppercase">AVG DURATION</div>
-                    <div className="text-xs font-black text-foreground tabular-nums">
+                  <div>
+                    <div className="text-xs text-muted-foreground">Durata media</div>
+                    <div className="text-base font-semibold font-mono text-foreground tabular-nums">
                       {selectedTargetAnalytics.avgDurationMinutes > 0
-                        ? `${selectedTargetAnalytics.avgDurationMinutes}m`
+                        ? `${selectedTargetAnalytics.avgDurationMinutes} min`
                         : '—'}
                     </div>
                   </div>
                 </div>
 
-                {/* Muscle Split Bars */}
                 {selectedTargetAnalytics.plannedMuscleSplit.length > 0 && (
-                  <div className="space-y-1 pt-1">
-                    <div className="text-[9px] text-muted-foreground font-bold uppercase">
-                      TARGET MUSCLE DISTRIBUTION
-                    </div>
-                    <div className="space-y-1 text-[10px]">
-                      {selectedTargetAnalytics.plannedMuscleSplit.map((s) => (
-                        <div key={s.muscleGroup} className="flex items-center justify-between">
-                          <span className="w-16 truncate uppercase text-foreground font-semibold text-[9px]">
-                            {MUSCLE_GROUPS_EN[s.muscleGroup as MuscleGroup] || s.muscleGroup}
-                          </span>
-                          <span className="text-accent font-black tracking-widest text-[9px] mx-1">
-                            {s.asciiBar}
-                          </span>
-                          <span className="text-[9px] tabular-nums font-bold text-foreground">
-                            {s.sets} sets
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                  <div className="pt-3 border-t border-border">
+                    <MuscleDistributionChart
+                      items={selectedTargetAnalytics.plannedMuscleSplit}
+                      totalSets={selectedTargetAnalytics.plannedSetsTotal}
+                    />
                   </div>
                 )}
-              </div>
+              </Card>
             )}
 
-            {/* Actions list */}
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="default"
                 onClick={() => {
                   if (routineOptionsTarget) {
                     const target = routineOptionsTarget;
@@ -383,15 +351,15 @@ export function RoutinesView({
                     onEditRoutine(target);
                   }
                 }}
-                className="w-full h-11 text-xs justify-start"
+                className="w-full justify-start"
               >
-                <Edit2 className="mr-2 h-4 w-4" />
-                [ EDIT ROUTINE ]
+                <Edit2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Modifica scheda</span>
               </Button>
 
               <Button
                 type="button"
-                variant="outline"
+                variant="default"
                 onClick={() => {
                   if (routineOptionsTarget) {
                     const target = routineOptionsTarget;
@@ -399,26 +367,26 @@ export function RoutinesView({
                     handleDuplicate(target);
                   }
                 }}
-                className="w-full h-11 text-xs justify-start"
+                className="w-full justify-start"
               >
-                <Copy className="mr-2 h-4 w-4" />
-                [ DUPLICATE ROUTINE ]
+                <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Duplica scheda</span>
               </Button>
 
               <Button
                 type="button"
-                variant="destructive"
+                variant="default"
                 onClick={() => {
                   if (routineOptionsTarget) {
-                    const targetId = routineOptionsTarget.id;
+                    const target = routineOptionsTarget;
                     setRoutineOptionsTarget(null);
-                    onDeleteRoutine(targetId);
+                    setDeleteConfirmTarget(target);
                   }
                 }}
-                className="w-full h-11 text-xs justify-start text-destructive hover:bg-destructive/10"
+                className="w-full justify-start"
               >
-                <Trash2 className="mr-2 h-4 w-4" />
-                [ ✕ DELETE ROUTINE ]
+                <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Elimina scheda</span>
               </Button>
             </div>
           </DrawerBody>
@@ -426,10 +394,41 @@ export function RoutinesView({
           <DrawerFooter>
             <Button
               type="button"
-              variant="outline"
+              variant="default"
               onClick={() => setRoutineOptionsTarget(null)}
             >
-              [ CLOSE ]
+              Chiudi
+            </Button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+
+      {/* Delete Routine Confirmation Drawer */}
+      <Drawer
+        open={Boolean(deleteConfirmTarget)}
+        onOpenChange={(open) => !open && setDeleteConfirmTarget(null)}
+      >
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Eliminare la scheda?</DrawerTitle>
+            <DrawerDescription>
+              La scheda &quot;{deleteConfirmTarget?.title}&quot; verrà rimossa. Le sessioni già salvate nello storico resteranno intatte.
+            </DrawerDescription>
+          </DrawerHeader>
+          <DrawerFooter>
+            <Button variant="default" onClick={() => setDeleteConfirmTarget(null)}>
+              Annulla
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (deleteConfirmTarget) {
+                  onDeleteRoutine(deleteConfirmTarget.id);
+                  setDeleteConfirmTarget(null);
+                }
+              }}
+            >
+              Elimina scheda
             </Button>
           </DrawerFooter>
         </DrawerContent>

@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import {
-  User as UserIcon,
-} from 'lucide-react';
+import { User as UserIcon, Sun, Moon, Monitor, LogOut, Settings } from 'lucide-react';
 import {
   Drawer,
   DrawerContent,
@@ -10,7 +8,9 @@ import {
   DrawerBody,
 } from '../ui/drawer';
 import { Button } from '../ui/button';
-import { Badge } from '../ui/badge';
+import { Lozenge } from '../ui/badge';
+import { Alert } from '../ui/alert';
+import { Card } from '../ui/card';
 import { UserProfile } from '../../types/workout';
 import { useClerk } from '@clerk/react';
 
@@ -22,6 +22,18 @@ interface AuthModalProps {
   onLogout: () => Promise<unknown>;
 }
 
+type ThemePref = 'system' | 'light' | 'dark';
+
+function getInitialTheme(): ThemePref {
+  try {
+    const saved = localStorage.getItem('gym-log-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // ignore
+  }
+  return 'system';
+}
+
 export function AuthModal({
   open,
   onOpenChange,
@@ -31,7 +43,24 @@ export function AuthModal({
 }: AuthModalProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [themePref, setThemePref] = useState<ThemePref>(getInitialTheme);
   const { openUserProfile } = useClerk();
+
+  const applyTheme = (pref: ThemePref) => {
+    setThemePref(pref);
+    try {
+      if (pref === 'system') {
+        localStorage.removeItem('gym-log-theme');
+        const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', prefersDark);
+      } else {
+        localStorage.setItem('gym-log-theme', pref);
+        document.documentElement.classList.toggle('dark', pref === 'dark');
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const handleLogout = async () => {
     setErrorMsg(null);
@@ -39,82 +68,113 @@ export function AuthModal({
     try {
       await onLogout();
       onOpenChange(false);
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        setErrorMsg(err.message);
-      } else {
-        setErrorMsg('Logout failed');
-      }
+    } catch {
+      setErrorMsg('Impossibile completare la disconnessione. Riprova tra qualche istante.');
     } finally {
       setLoggingOut(false);
     }
   };
 
-  const handleOpenClerkProfile = () => {
+  const handleOpenProfile = () => {
     onOpenChange(false);
     openUserProfile();
   };
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="max-h-[88dvh] font-mono">
+      <DrawerContent>
         <DrawerHeader>
-          <div className="flex items-center gap-1.5">
-            <span className="text-accent font-bold select-none">&gt;</span>
-            <DrawerTitle>ACCOUNT_&amp;_SETTINGS</DrawerTitle>
-          </div>
+          <DrawerTitle>Account e impostazioni</DrawerTitle>
         </DrawerHeader>
 
-        <DrawerBody className="space-y-4 py-2">
+        <DrawerBody className="space-y-5 pb-6">
           {/* User Status Card */}
-          <div className="rounded-[2px] border border-border bg-card p-3 text-xs font-mono">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-[2px] bg-secondary text-accent border border-border">
-                  <UserIcon className="h-4 w-4" strokeWidth={1.75} />
+          <Card className="p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground border border-border">
+                  <UserIcon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 </div>
-                <div>
-                  <div className="font-bold text-foreground">
-                    {user?.displayName || 'athlete'}
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-foreground truncate">
+                    {user?.displayName || 'Atleta'}
                   </div>
-                  <div className="text-[10px] text-muted-foreground truncate max-w-[190px]">
-                    {user?.email || 'authenticated_athlete'}
+                  <div className="text-xs text-muted-foreground truncate">
+                    {user?.email || 'Account attivo'}
                   </div>
                 </div>
               </div>
 
-              <Badge
-                variant={isFirebaseConfigured ? 'synced' : 'outline'}
-                className="text-[9px]"
+              <Lozenge variant={isFirebaseConfigured ? 'success' : 'neutral'}>
+                {isFirebaseConfigured ? 'Cloud attivo' : 'Solo locale'}
+              </Lozenge>
+            </div>
+          </Card>
+
+          {/* Theme Preference */}
+          <div className="space-y-2">
+            <span className="block text-xs font-medium text-muted-foreground">
+              Aspetto interfaccia
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                aria-pressed={themePref === 'system'}
+                onClick={() => applyTheme('system')}
               >
-                {isFirebaseConfigured ? 'CLOUD_SYNCED' : 'LOCAL_ONLY'}
-              </Badge>
+                <Monitor className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Sistema</span>
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                aria-pressed={themePref === 'light'}
+                onClick={() => applyTheme('light')}
+              >
+                <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Chiaro</span>
+              </Button>
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                aria-pressed={themePref === 'dark'}
+                onClick={() => applyTheme('dark')}
+              >
+                <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Scuro</span>
+              </Button>
             </div>
           </div>
 
           {errorMsg && (
-            <div className="rounded-[2px] border border-destructive/40 bg-destructive/10 p-2 text-xs font-mono text-destructive">
-              [ERROR]: {errorMsg}
-            </div>
+            <Alert variant="danger" title="Disconnessione non riuscita">
+              {errorMsg}
+            </Alert>
           )}
 
           {/* Action Buttons */}
-          <div className="space-y-2 pt-2">
+          <div className="space-y-2 pt-2 border-t border-border">
             <Button
               variant="default"
-              onClick={handleOpenClerkProfile}
-              className="w-full text-xs font-mono font-bold justify-center h-11"
+              onClick={handleOpenProfile}
+              className="w-full justify-center"
             >
-              [ ⚙ GESTISCI_PROFILO_CLERK ]
+              <Settings className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Gestisci profilo</span>
             </Button>
 
             <Button
-              variant="destructive"
+              variant="danger"
               onClick={handleLogout}
               disabled={loggingOut}
-              className="w-full text-xs font-mono font-bold justify-center h-11"
+              className="w-full justify-center"
             >
-              {loggingOut ? '[ LOGGING_OUT... ]' : '[ ✕ DISCONNETTI ]'}
+              <LogOut className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>{loggingOut ? 'Disconnessione in corso...' : 'Esci dall’account'}</span>
             </Button>
           </div>
         </DrawerBody>

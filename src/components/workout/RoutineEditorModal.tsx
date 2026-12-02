@@ -1,12 +1,5 @@
 import { useState, useEffect } from 'react';
-import {
-  Plus,
-  Trash2,
-  ChevronUp,
-  ChevronDown,
-  Timer,
-  Layers,
-} from 'lucide-react';
+import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
 import {
   Drawer,
   DrawerContent,
@@ -16,7 +9,11 @@ import {
   DrawerFooter,
 } from '../ui/drawer';
 import { Button } from '../ui/button';
-import { Badge } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Input } from '../ui/input';
+import { Alert } from '../ui/alert';
+import { Count } from '../ui/badge';
+import { MuscleTag } from '../ui/muscle-tag';
 import {
   WorkoutRoutine,
   RoutineExercise,
@@ -26,7 +23,6 @@ import {
 import { ExerciseCombobox, SelectedExerciseItem } from './ExerciseCombobox';
 import { generateId } from '../../lib/utils';
 import { INITIAL_DEFAULT_ROUTINES } from '../../services/routineService';
-import { MUSCLE_GROUPS_EN } from '../../data/default-exercises';
 
 interface RoutineEditorModalProps {
   open: boolean;
@@ -37,11 +33,10 @@ interface RoutineEditorModalProps {
   onCreateCustomExercise: (name: string, muscleGroup: MuscleGroup) => void;
 }
 
-// Additional popular classic split templates
 const EXTRA_TEMPLATES: WorkoutRoutine[] = [
   {
     id: 'template-push',
-    title: 'PUSH_SPINTA',
+    title: 'Push (spinta)',
     description: 'Petto, spalle e tricipiti con esercizi multiarticolari e di isolamento',
     defaultRestSeconds: 90,
     createdAt: 1700000000000,
@@ -56,7 +51,7 @@ const EXTRA_TEMPLATES: WorkoutRoutine[] = [
   },
   {
     id: 'template-pull',
-    title: 'PULL_TIRATA',
+    title: 'Pull (tirata)',
     description: 'Dorso, deltoidi posteriori e bicipiti',
     defaultRestSeconds: 90,
     createdAt: 1700000000000,
@@ -71,7 +66,7 @@ const EXTRA_TEMPLATES: WorkoutRoutine[] = [
   },
   {
     id: 'template-legs',
-    title: 'LEGS_GAMBE',
+    title: 'Gambe',
     description: 'Quadricipiti, femorali, glutei e polpacci',
     defaultRestSeconds: 90,
     createdAt: 1700000000000,
@@ -120,7 +115,6 @@ export function RoutineEditorModal({
     }
   }, [routineToEdit, open]);
 
-  // Batch addition of exercises
   const handleAddMultipleExercises = (selectedItems: SelectedExerciseItem[]) => {
     const newExercises: RoutineExercise[] = selectedItems.map((selected) => ({
       exerciseId: selected.id,
@@ -157,7 +151,7 @@ export function RoutineEditorModal({
   };
 
   const handleApplyTemplate = (template: WorkoutRoutine) => {
-    if (!title.trim() || title === 'NEW_ROUTINE' || title === 'NUOVA_SCHEDA') {
+    if (!title.trim()) {
       setTitle(template.title);
     }
     if (!description.trim()) {
@@ -187,267 +181,251 @@ export function RoutineEditorModal({
   return (
     <>
       <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className="max-h-[92dvh] font-mono">
+        <DrawerContent>
           <DrawerHeader>
             <DrawerTitle>
-              {routineToEdit ? '> EDIT_ROUTINE' : '> CREATE_NEW_ROUTINE'}
+              {routineToEdit ? 'Modifica scheda' : 'Nuova scheda'}
             </DrawerTitle>
           </DrawerHeader>
 
-          <DrawerBody className="space-y-3.5 pr-2">
-            {/* Quick Template Import Action */}
-            <div className="rounded-[2px] border border-accent/40 bg-accent/10 p-2 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <Layers className="h-4 w-4 text-accent shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-accent font-mono truncate">
-                    CLONE FROM PRESET TEMPLATE
-                  </div>
-                  <div className="text-[9px] text-muted-foreground font-mono truncate">
-                    Load split templates (Push, Pull, Legs, Upper, Lower) in 1 tap
-                  </div>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setTemplatesDrawerOpen(true)}
-                className="h-7 px-2 border-accent/50 text-accent hover:bg-accent hover:text-background text-[10px] font-mono font-bold shrink-0"
-              >
-                [ CHOOSE ]
-              </Button>
-            </div>
+          <DrawerBody className="space-y-4">
+            {/* Template Import Alert */}
+            <Alert
+              variant="info"
+              title="Parti da un modello"
+              action={
+                <Button
+                  type="button"
+                  variant="default"
+                  size="compact"
+                  onClick={() => setTemplatesDrawerOpen(true)}
+                >
+                  Scegli modello
+                </Button>
+              }
+            >
+              Carica schede pronte (Push, Pull, Gambe, Upper, Lower) e personalizzale.
+            </Alert>
 
-            {/* Title */}
-            <div>
-              <label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1 font-semibold">
-                ROUTINE_NAME *
+            {/* Title Field */}
+            <div className="space-y-1">
+              <label htmlFor="routine-title" className="block text-xs font-medium text-muted-foreground">
+                Nome scheda
               </label>
-              <input
+              <Input
+                id="routine-title"
                 type="text"
-                placeholder="e.g. UPPER_A or LEGS_&_CORE"
+                placeholder="es. Upper A oppure Gambe"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="h-10 w-full rounded-[2px] border border-input bg-card px-3 text-sm font-mono text-foreground focus:border-accent focus:outline-none"
               />
             </div>
 
-            {/* Description */}
-            <div>
-              <label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1 font-semibold">
-                DESCRIPTION (OPTIONAL)
+            {/* Description Field */}
+            <div className="space-y-1">
+              <label htmlFor="routine-desc" className="block text-xs font-medium text-muted-foreground">
+                Descrizione (opzionale)
               </label>
-              <input
+              <Input
+                id="routine-desc"
                 type="text"
-                placeholder="e.g. Hypertrophy focus, 90s rest"
+                placeholder="es. Focus ipertrofia, recupero 90s"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="h-9 w-full rounded-[2px] border border-input bg-card px-3 text-xs font-mono text-foreground focus:border-accent focus:outline-none"
               />
             </div>
 
             {/* Default Routine Rest Timer */}
-            <div className="rounded-[2px] border border-border/80 bg-secondary/30 p-2.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1.5">
-                  <Timer className="h-3.5 w-3.5 text-warning" />
-                  <span>DEFAULT_ROUTINE_REST</span>
+            <Card elevation="sunken" className="p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="routine-rest" className="text-xs font-medium text-muted-foreground">
+                  Pausa predefinita (secondi)
                 </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    min="10"
-                    max="600"
-                    step="5"
-                    value={defaultRestSeconds}
-                    onChange={(e) => setDefaultRestSeconds(Math.max(10, parseInt(e.target.value) || 90))}
-                    className="w-14 rounded-[2px] border border-input bg-background px-1.5 py-0.5 text-right font-mono text-xs font-bold text-warning focus:border-accent focus:outline-none tabular-nums"
-                  />
-                  <span className="text-[10px] font-mono text-muted-foreground font-semibold">SEC</span>
-                </div>
+                <Input
+                  id="routine-rest"
+                  type="text"
+                  inputMode="numeric"
+                  value={String(defaultRestSeconds)}
+                  onChange={(e) => {
+                    const parsed = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10);
+                    setDefaultRestSeconds(isNaN(parsed) ? 90 : Math.min(600, Math.max(10, parsed)));
+                  }}
+                  className="w-20 text-right font-mono tabular-nums"
+                />
               </div>
 
-              {/* Quick Preset Chips */}
-              <div className="flex items-center gap-1.5">
+              <div className="grid grid-cols-5 gap-1.5">
                 {[45, 60, 90, 120, 180].map((sec) => (
-                  <button
+                  <Button
                     key={sec}
                     type="button"
+                    variant="default"
+                    size="compact"
+                    aria-pressed={defaultRestSeconds === sec}
                     onClick={() => setDefaultRestSeconds(sec)}
-                    className={`flex-1 py-1 rounded-[2px] text-[10px] font-mono font-semibold transition-all border tabular-nums ${
-                      defaultRestSeconds === sec
-                        ? 'border-warning/80 bg-warning/15 text-warning font-bold'
-                        : 'border-border bg-secondary/50 text-muted-foreground hover:text-foreground hover:border-border/80'
-                    }`}
+                    className="font-mono tabular-nums"
                   >
                     {sec}s
-                  </button>
+                  </Button>
                 ))}
               </div>
-            </div>
+            </Card>
 
             {/* Exercises List */}
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-muted-foreground font-semibold">
-                <span>EXERCISES IN ROUTINE ({exercises.length})</span>
-                <span className="text-[9px] text-muted-foreground/70 font-mono">
-                  (Rest = {defaultRestSeconds}s)
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-foreground">
+                  Esercizi ({exercises.length})
+                </span>
+                <span className="text-muted-foreground font-mono tabular-nums">
+                  Pausa base: {defaultRestSeconds}s
                 </span>
               </div>
 
               {exercises.length === 0 && (
-                <div className="rounded-[2px] border border-dashed border-border/80 bg-secondary/20 p-5 text-center space-y-1.5">
-                  <p className="text-xs font-mono font-bold text-muted-foreground">
-                    NO_EXERCISES_ADDED
+                <Card elevation="sunken" className="p-6 text-center space-y-1">
+                  <p className="text-sm font-medium text-foreground">
+                    Nessun esercizio aggiunto
                   </p>
-                  <p className="text-[10px] font-mono text-muted-foreground/60 max-w-xs mx-auto">
-                    Tap the button below to pick one or more exercises for this routine.
+                  <p className="text-xs text-muted-foreground">
+                    Tocca il pulsante qui sotto per selezionare gli esercizi della scheda.
                   </p>
-                </div>
+                </Card>
               )}
 
-              {exercises.map((ex, idx) => {
-                const muscleEn = MUSCLE_GROUPS_EN[ex.muscleGroup] || ex.muscleGroup;
-                return (
-                  <div
-                    key={ex.exerciseId + idx}
-                    className="rounded-[2px] border border-border bg-card p-2.5 space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 min-w-0 pr-1 truncate">
-                        <span className="text-[10px] font-mono text-muted-foreground">
-                          #{(idx + 1).toString().padStart(2, '0')}
-                        </span>
-                        <span className="text-xs font-bold font-mono text-foreground truncate">
-                          {ex.name}
-                        </span>
-                        <Badge variant="outline" className="text-[8px] py-0 px-1 border-border uppercase">
-                          {muscleEn.substring(0, 4)}
-                        </Badge>
-                      </div>
-
-                      <div className="flex items-center gap-0.5 shrink-0">
-                        <button
-                          type="button"
-                          disabled={idx === 0}
-                          onClick={() => handleMove(idx, idx - 1)}
-                          className="h-7 w-7 rounded-[2px] border border-border flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-20"
-                          title="Sposta su"
-                        >
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          disabled={idx === exercises.length - 1}
-                          onClick={() => handleMove(idx, idx + 1)}
-                          className="h-7 w-7 rounded-[2px] border border-border flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-20"
-                          title="Sposta giù"
-                        >
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveExercise(idx)}
-                          className="h-7 w-7 rounded-[2px] border border-border flex items-center justify-center text-muted-foreground hover:text-destructive ml-1"
-                          title="Rimuovi esercizio"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+              {exercises.map((ex, idx) => (
+                <Card key={ex.exerciseId + idx} elevation="default" className="p-3 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                        {idx + 1}.
+                      </span>
+                      <span className="text-sm font-semibold text-foreground truncate">
+                        {ex.name}
+                      </span>
+                      <MuscleTag muscleGroup={ex.muscleGroup} />
                     </div>
 
-                    {/* Target Sets, Reps & Rest */}
-                    <div className="grid grid-cols-3 gap-1.5 text-xs font-mono">
-                      <div className="flex items-center gap-1 rounded-[2px] border border-input bg-secondary/50 px-1.5 py-1">
-                        <span className="text-[9px] text-muted-foreground shrink-0 font-medium">SERIE:</span>
-                        <input
-                          type="number"
-                          min="1"
-                          max="20"
-                          value={ex.targetSets}
-                          onChange={(e) =>
-                            handleUpdateExercise(idx, {
-                              targetSets: Math.max(1, parseInt(e.target.value) || 1),
-                            })
-                          }
-                          className="w-full bg-transparent text-center font-bold text-foreground focus:outline-none tabular-nums"
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-1 rounded-[2px] border border-input bg-secondary/50 px-1.5 py-1">
-                        <span className="text-[9px] text-muted-foreground shrink-0 font-medium">REPS:</span>
-                        <input
-                          type="number"
-                          min="1"
-                          max="100"
-                          value={ex.defaultReps || 8}
-                          onChange={(e) =>
-                            handleUpdateExercise(idx, {
-                              defaultReps: Math.max(1, parseInt(e.target.value) || 8),
-                            })
-                          }
-                          className="w-full bg-transparent text-center font-bold text-foreground focus:outline-none tabular-nums"
-                        />
-                      </div>
-
-                      <div
-                        className={`flex items-center gap-1 rounded-[2px] border px-1.5 py-1 ${
-                          ex.restSeconds
-                            ? 'border-warning/50 bg-warning/10 text-warning'
-                            : 'border-input bg-secondary/50 text-foreground'
-                        }`}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        type="button"
+                        variant="subtle"
+                        size="iconSm"
+                        disabled={idx === 0}
+                        onClick={() => handleMove(idx, idx - 1)}
+                        aria-label={`Sposta su ${ex.name}`}
                       >
-                        <span className="text-[9px] text-muted-foreground shrink-0 font-medium">REST:</span>
-                        <input
-                          type="number"
-                          min="0"
-                          max="600"
-                          step="5"
-                          placeholder={`${defaultRestSeconds}s`}
-                          value={ex.restSeconds !== undefined ? ex.restSeconds : ''}
-                          onChange={(e) => {
-                            const val = e.target.value === '' ? undefined : parseInt(e.target.value);
-                            handleUpdateExercise(idx, {
-                              restSeconds: val !== undefined && !isNaN(val) && val > 0 ? val : undefined,
-                            });
-                          }}
-                          className="w-full bg-transparent text-center font-bold focus:outline-none tabular-nums placeholder:text-muted-foreground/40"
-                        />
-                      </div>
+                        <ChevronUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="subtle"
+                        size="iconSm"
+                        disabled={idx === exercises.length - 1}
+                        onClick={() => handleMove(idx, idx + 1)}
+                        aria-label={`Sposta giù ${ex.name}`}
+                      >
+                        <ChevronDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="subtle"
+                        size="iconSm"
+                        onClick={() => handleRemoveExercise(idx)}
+                        aria-label={`Rimuovi ${ex.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </Button>
                     </div>
                   </div>
-                );
-              })}
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-muted-foreground">
+                        Serie
+                      </label>
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        value={String(ex.targetSets)}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10);
+                          handleUpdateExercise(idx, {
+                            targetSets: isNaN(val) ? 1 : Math.min(20, Math.max(1, val)),
+                          });
+                        }}
+                        className="text-center font-mono tabular-nums"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-muted-foreground">
+                        Rip.
+                      </label>
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        value={String(ex.defaultReps || 8)}
+                        onChange={(e) => {
+                          const val = parseInt(e.target.value.replace(/[^0-9]/g, ''), 10);
+                          handleUpdateExercise(idx, {
+                            defaultReps: isNaN(val) ? 8 : Math.min(100, Math.max(1, val)),
+                          });
+                        }}
+                        className="text-center font-mono tabular-nums"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-xs font-medium text-muted-foreground">
+                        Pausa (s)
+                      </label>
+                      <Input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder={String(defaultRestSeconds)}
+                        value={ex.restSeconds !== undefined ? String(ex.restSeconds) : ''}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^0-9]/g, '');
+                          const val = raw === '' ? undefined : parseInt(raw, 10);
+                          handleUpdateExercise(idx, {
+                            restSeconds: val !== undefined && !isNaN(val) && val > 0 ? val : undefined,
+                          });
+                        }}
+                        className="text-center font-mono tabular-nums"
+                      />
+                    </div>
+                  </div>
+                </Card>
+              ))}
 
               <Button
-                variant="outline"
-                size="sm"
+                type="button"
+                variant="default"
                 onClick={() => setComboboxOpen(true)}
-                className="w-full border-dashed border-border text-xs font-mono text-accent hover:border-accent h-10"
+                className="w-full"
               >
-                <Plus className="mr-1.5 h-3.5 w-3.5" />
-                [ + ADD_EXERCISES_TO_ROUTINE ]
+                <Plus className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Aggiungi esercizi</span>
               </Button>
             </div>
           </DrawerBody>
 
           <DrawerFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              [ CANCEL ]
+            <Button variant="default" onClick={() => onOpenChange(false)}>
+              Annulla
             </Button>
             <Button
               variant="primary"
               onClick={handleSave}
               disabled={!title.trim() || exercises.length === 0}
             >
-              [ ✓ SAVE_ROUTINE ↵ ]
+              Salva scheda
             </Button>
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
 
-      {/* Multi-Exercise Picker Drawer */}
       <ExerciseCombobox
         open={comboboxOpen}
         onOpenChange={setComboboxOpen}
@@ -473,54 +451,38 @@ export function RoutineEditorModal({
 
       {/* Templates Chooser Drawer */}
       <Drawer open={templatesDrawerOpen} onOpenChange={setTemplatesDrawerOpen}>
-        <DrawerContent className="max-h-[85dvh] font-mono">
+        <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle>&gt; CHOOSE_DEFAULT_TEMPLATE_TO_CLONE</DrawerTitle>
+            <DrawerTitle>Scegli un modello</DrawerTitle>
           </DrawerHeader>
-          <DrawerBody className="space-y-2.5">
-            <p className="text-[11px] font-mono text-muted-foreground pb-1">
-              Select a preset routine template to populate exercises, sets, reps and rest times. You can edit it freely.
+          <DrawerBody className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Seleziona una scheda preimpostata per caricare esercizi, serie e tempi di pausa.
             </p>
             {ALL_TEMPLATES.map((tpl) => (
-              <div
+              <Card
                 key={tpl.id}
+                elevation="default"
                 onClick={() => handleApplyTemplate(tpl)}
-                className="rounded-[2px] border border-border bg-card p-3 hover:border-accent hover:bg-accent/5 cursor-pointer transition-colors space-y-1.5"
+                className="p-3 hover:bg-accent cursor-pointer space-y-1.5"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-foreground font-mono">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-foreground">
                     {tpl.title}
                   </span>
-                  <Badge variant="outline" className="text-[9px]">
-                    {tpl.exercises.length} EXERCISES
-                  </Badge>
+                  <Count>{tpl.exercises.length} es.</Count>
                 </div>
                 {tpl.description && (
-                  <p className="text-[10px] text-muted-foreground font-mono line-clamp-2">
+                  <p className="text-xs text-muted-foreground line-clamp-2">
                     {tpl.description}
                   </p>
                 )}
-                <div className="flex items-center gap-1 flex-wrap pt-0.5">
-                  {tpl.exercises.slice(0, 4).map((ex, i) => (
-                    <span
-                      key={ex.exerciseId + i}
-                      className="text-[9px] font-mono bg-secondary/60 text-muted-foreground px-1 py-0.5 rounded-[2px]"
-                    >
-                      {ex.name}
-                    </span>
-                  ))}
-                  {tpl.exercises.length > 4 && (
-                    <span className="text-[9px] font-mono text-muted-foreground/60">
-                      +{tpl.exercises.length - 4} more
-                    </span>
-                  )}
-                </div>
-              </div>
+              </Card>
             ))}
           </DrawerBody>
           <DrawerFooter>
-            <Button variant="outline" onClick={() => setTemplatesDrawerOpen(false)}>
-              [ CANCEL ]
+            <Button variant="default" onClick={() => setTemplatesDrawerOpen(false)}>
+              Annulla
             </Button>
           </DrawerFooter>
         </DrawerContent>

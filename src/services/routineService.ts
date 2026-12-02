@@ -363,31 +363,56 @@ export const routineService = {
   // Instantiate an active session from a routine
   createSessionFromRoutine(
     routine: WorkoutRoutine,
-    bestWeightsMap: Record<string, number> = {}
+    lastSetsMap: Record<string, Array<{ weight: number; reps: number; isWarmup?: boolean }>> = {},
+    fallbackWeightsMap: Record<string, number> = {}
   ): WorkoutSession {
     const todayStr = new Date().toISOString().split('T')[0];
 
     const exercises: WorkoutExercise[] = routine.exercises.map((re) => {
-      const initialWeight = re.defaultWeight || bestWeightsMap[re.exerciseId] || 0;
+      const prevSets = lastSetsMap[re.exerciseId] || [];
+      const lastPrevWorking = [...prevSets].reverse().find((s) => !s.isWarmup && s.weight > 0);
+      const lastPrevAny = [...prevSets].reverse().find((s) => s.weight > 0);
+      const fallbackWeight =
+        lastPrevWorking?.weight ??
+        lastPrevAny?.weight ??
+        re.defaultWeight ??
+        fallbackWeightsMap[re.exerciseId] ??
+        0;
 
       let sets: WorkoutSet[];
       if (re.setsTemplate && re.setsTemplate.length > 0) {
-        sets = re.setsTemplate.map((st) => ({
-          id: generateId(),
-          weight: st.weight !== undefined ? st.weight : initialWeight,
-          reps: st.reps,
-          isWarmup: st.isWarmup ?? false,
-          completed: false,
-        }));
+        sets = re.setsTemplate.map((st, idx) => {
+          const prevSetWeight = prevSets[idx]?.weight;
+          const resolvedWeight =
+            st.weight !== undefined
+              ? st.weight
+              : prevSetWeight !== undefined && prevSetWeight > 0
+              ? prevSetWeight
+              : fallbackWeight;
+
+          return {
+            id: generateId(),
+            weight: resolvedWeight,
+            reps: st.reps,
+            isWarmup: st.isWarmup ?? false,
+            completed: false,
+          };
+        });
       } else {
         const setsCount = re.targetSets || 4;
         const initialReps = re.defaultReps || 8;
-        sets = Array.from({ length: setsCount }).map(() => ({
-          id: generateId(),
-          weight: initialWeight,
-          reps: initialReps,
-          completed: false,
-        }));
+        sets = Array.from({ length: setsCount }).map((_, idx) => {
+          const prevSetWeight = prevSets[idx]?.weight;
+          const resolvedWeight =
+            prevSetWeight !== undefined && prevSetWeight > 0 ? prevSetWeight : fallbackWeight;
+
+          return {
+            id: generateId(),
+            weight: resolvedWeight,
+            reps: initialReps,
+            completed: false,
+          };
+        });
       }
 
       return {

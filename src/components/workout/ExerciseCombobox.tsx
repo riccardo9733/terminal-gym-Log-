@@ -13,16 +13,16 @@ import {
   CommandGroup,
   CommandItem,
 } from '../ui/command';
-import { Badge } from '../ui/badge';
+import { Lozenge } from '../ui/badge';
+import { MuscleTag } from '../ui/muscle-tag';
 import { Button } from '../ui/button';
 import {
   DEFAULT_EXERCISES,
   MUSCLE_FILTER_OPTIONS,
-  MUSCLE_GROUPS_EN,
   MUSCLE_GROUPS_IT,
 } from '../../data/default-exercises';
 import { UserExerciseMeta, MuscleGroup } from '../../types/workout';
-import { slugify } from '../../lib/utils';
+import { slugify, cn } from '../../lib/utils';
 
 export interface SelectedExerciseItem {
   id: string;
@@ -57,9 +57,9 @@ function normalizeSearchText(str: string): string {
   return str
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '') // remove diacritics
-    .replace(/[°'"]/g, '')           // remove °, ', "
-    .replace(/[-_]/g, ' ')           // replace - and _ with space
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[°'"]/g, '')
+    .replace(/[-_]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -78,7 +78,6 @@ export function ExerciseCombobox({
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleGroup | 'all'>('all');
   const [batchSelected, setBatchSelected] = useState<Map<string, SelectedExerciseItem>>(new Map());
 
-  // Reset batch selection when opening
   useEffect(() => {
     if (open) {
       setBatchSelected(new Map());
@@ -86,11 +85,9 @@ export function ExerciseCombobox({
     }
   }, [open]);
 
-  // Merge default exercises with user exercises and rank by usage
   const mergedExercises = useMemo(() => {
     const map = new Map<string, MergedExerciseItem>();
 
-    // Add static seed
     for (const def of DEFAULT_EXERCISES) {
       map.set(def.id, {
         id: def.id,
@@ -104,14 +101,12 @@ export function ExerciseCombobox({
       });
     }
 
-    // Overlay user exercises & custom items
     for (const [id, userEx] of Object.entries(userExercises)) {
       const existing = map.get(id);
       if (existing) {
         existing.usageCount = userEx.usageCount || 0;
         existing.lastUsedAt = userEx.lastUsedAt || 0;
         existing.isCustom = userEx.isCustom;
-        // Keep localized name if userEx name matches or use userEx name
       } else {
         map.set(id, {
           id,
@@ -125,15 +120,9 @@ export function ExerciseCombobox({
     }
 
     const list = Array.from(map.values());
-
-    // Sort: most used & recently used first, then alphabetical by Italian name or English name
     list.sort((a, b) => {
-      if (b.usageCount !== a.usageCount) {
-        return b.usageCount - a.usageCount;
-      }
-      if (b.lastUsedAt !== a.lastUsedAt) {
-        return b.lastUsedAt - a.lastUsedAt;
-      }
+      if (b.usageCount !== a.usageCount) return b.usageCount - a.usageCount;
+      if (b.lastUsedAt !== a.lastUsedAt) return b.lastUsedAt - a.lastUsedAt;
       const nameA = a.nameIt || a.name;
       const nameB = b.nameIt || b.name;
       return nameA.localeCompare(nameB);
@@ -142,7 +131,6 @@ export function ExerciseCombobox({
     return list;
   }, [userExercises]);
 
-  // Filtered by search and muscle
   const filteredList = useMemo(() => {
     const qClean = normalizeSearchText(searchQuery);
     const tokens = qClean.split(' ').filter(Boolean);
@@ -159,7 +147,6 @@ export function ExerciseCombobox({
       const normMuscleIt = normalizeSearchText(MUSCLE_GROUPS_IT[item.muscleGroup] || '');
       const normAliases = item.aliases?.map(normalizeSearchText) || [];
 
-      // Every word token must match at least one attribute of the exercise
       return tokens.every((token) => {
         return (
           normName.includes(token) ||
@@ -245,74 +232,64 @@ export function ExerciseCombobox({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="p-0 sm:max-w-md max-h-[90dvh] flex flex-col gap-0 border-border bg-card font-mono">
-        <DrawerHeader className="p-3 border-b border-border">
-          <DrawerTitle className="text-xs font-mono tracking-wider uppercase text-foreground flex items-center justify-between">
-            <span>
-              &gt; {multiSelect ? 'SELECT_MULTIPLE_EXERCISES' : 'SELECT_OR_CREATE_EXERCISE'}
-            </span>
-            {multiSelect && batchSelected.size > 0 && (
-              <Badge variant="accent" className="text-[10px] tabular-nums font-bold">
-                {batchSelected.size} SELECTED
-              </Badge>
-            )}
+      <DrawerContent className="max-h-[90dvh] flex flex-col">
+        <DrawerHeader>
+          <DrawerTitle>
+            {multiSelect ? 'Seleziona esercizi' : 'Aggiungi esercizio'}
           </DrawerTitle>
         </DrawerHeader>
 
-        {/* Muscle group filter bracketed buttons */}
-        <div className="flex items-center gap-1 overflow-x-auto px-3 py-2 border-b border-border/60 no-scrollbar bg-secondary/30">
+        {/* Muscle group filter */}
+        <div className="flex items-center gap-1.5 overflow-x-auto px-6 pb-3 no-scrollbar">
           {MUSCLE_FILTER_OPTIONS.map((opt) => (
-            <button
+            <Button
               key={opt.value}
+              type="button"
+              variant="default"
+              size="compact"
+              aria-pressed={selectedMuscle === opt.value}
               onClick={() => setSelectedMuscle(opt.value)}
-              className={`shrink-0 rounded-[2px] px-2 py-1 text-[10px] font-mono tracking-wider transition-colors border select-none ${
-                selectedMuscle === opt.value
-                  ? 'bg-accent text-background border-accent font-extrabold'
-                  : 'bg-secondary/60 text-muted-foreground border-border hover:text-foreground'
-              }`}
+              className="shrink-0"
             >
-              [{opt.label}]
-            </button>
+              {opt.label}
+            </Button>
           ))}
         </div>
 
-        <Command className="flex-1 overflow-hidden border-0" shouldFilter={false}>
+        <Command className="flex-1 overflow-hidden border-x-0 border-b-0 rounded-none" shouldFilter={false}>
           <CommandInput
-            placeholder="Search exercise (e.g. Bench Press, Squat, Shoulder Press)..."
+            placeholder="Cerca esercizio (es. Panca piana, Squat)..."
             value={searchQuery}
             onValueChange={setSearchQuery}
           />
 
-          <CommandList className="max-h-[50dvh] overflow-y-auto">
-            {/* Inline Creatable Option */}
+          <CommandList className="max-h-[50dvh] overflow-y-auto px-4">
             {searchQuery.trim().length > 1 && !exactMatchExists && (
-              <div className="p-2 border-b border-border/50">
-                <button
+              <div className="py-2 border-b border-border">
+                <Button
                   type="button"
+                  variant="default"
                   onClick={handleCreateCustom}
-                  className="w-full flex items-center justify-between rounded-[2px] bg-accent/15 border border-accent/40 px-3 py-2.5 text-xs font-mono text-accent hover:bg-accent/25 active:bg-accent/30 transition-colors"
+                  className="w-full justify-between"
                 >
-                  <div className="flex items-center gap-2">
-                    <Plus className="h-4 w-4" strokeWidth={2} />
-                    <span className="font-bold">[ + CREATE &quot;{searchQuery.trim()}&quot; ]</span>
-                  </div>
-                  <Badge variant="accent" className="text-[9px]">
-                    NEW
-                  </Badge>
-                </button>
+                  <span className="flex items-center gap-2 truncate">
+                    <Plus className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <span className="truncate">Crea &quot;{searchQuery.trim()}&quot;</span>
+                  </span>
+                  <Lozenge variant="info">Nuovo</Lozenge>
+                </Button>
               </div>
             )}
 
             {filteredList.length === 0 && !searchQuery.trim() ? (
-              <div className="py-6 text-center text-xs text-muted-foreground font-mono">
-                No exercises found for this muscle group.
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                Nessun esercizio trovato per questo gruppo muscolare.
               </div>
             ) : (
-              <CommandGroup heading={`RESULTS (${filteredList.length})`}>
+              <CommandGroup heading={`Risultati (${filteredList.length})`}>
                 {filteredList.map((item) => {
                   const isBatchChosen = batchSelected.has(item.id);
                   const isAlreadyInSheet = alreadySelectedIds.includes(item.id);
-                  const muscleEn = MUSCLE_GROUPS_EN[item.muscleGroup] || item.muscleGroup;
 
                   return (
                     <CommandItem
@@ -325,69 +302,57 @@ export function ExerciseCombobox({
                           handleSelectSingle(item);
                         }
                       }}
-                      className={`flex items-center justify-between py-2.5 px-3 hover:bg-secondary/80 border-b border-border/20 last:border-b-0 rounded-[2px] cursor-pointer ${
-                        isBatchChosen ? 'bg-accent/10 border-accent/40' : ''
-                      }`}
+                      className={cn(
+                        'flex items-center justify-between gap-2 py-2.5 px-3 rounded-md cursor-pointer',
+                        isBatchChosen && 'bg-selected text-selected-foreground'
+                      )}
                     >
-                      <div className="flex flex-col gap-0.5 min-w-0 pr-2">
+                      <div className="flex flex-col gap-0.5 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span
-                            className={`font-bold truncate text-xs ${
-                              isBatchChosen ? 'text-accent' : 'text-foreground'
-                            }`}
-                          >
+                          <span className="font-medium text-sm truncate">
+                            {item.nameIt || item.name}
+                          </span>
+                          {item.isCustom && <Lozenge variant="warning">Personale</Lozenge>}
+                          {isAlreadyInSheet && <Lozenge variant="neutral">In scheda</Lozenge>}
+                        </div>
+                        {item.nameIt && item.nameIt !== item.name && (
+                          <span className="text-xs text-muted-foreground truncate">
                             {item.name}
                           </span>
-                          {item.isCustom && (
-                            <span className="text-warning text-[10px] font-bold">[CUSTOM]</span>
-                          )}
-                          {isAlreadyInSheet && (
-                            <span className="text-[9px] text-muted-foreground/60 font-mono">
-                              [IN ROUTINE]
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[10px] text-muted-foreground truncate">
-                          {item.nameIt ? `${item.nameIt} • ${muscleEn}` : muscleEn}
-                        </span>
+                        )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-2 shrink-0">
                         {multiSelect ? (
-                          <button
+                          <Button
                             type="button"
+                            variant={isBatchChosen ? 'primary' : 'default'}
+                            size="compact"
                             onClick={(e) => {
                               e.stopPropagation();
                               toggleBatchItem(item);
                             }}
-                            className={`h-7 px-2 rounded-[2px] border text-[10px] font-mono font-bold flex items-center gap-1 transition-all select-none ${
-                              isBatchChosen
-                                ? 'bg-accent text-background border-accent'
-                                : 'bg-secondary/60 text-muted-foreground border-border hover:border-accent hover:text-foreground'
-                            }`}
                           >
                             {isBatchChosen ? (
                               <>
-                                <Check className="h-3 w-3 stroke-[3]" />
-                                <span>SCELTO</span>
+                                <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                                <span>Selezionato</span>
                               </>
                             ) : (
                               <>
-                                <Plus className="h-3 w-3" />
-                                <span>ADD</span>
+                                <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                <span>Aggiungi</span>
                               </>
                             )}
-                          </button>
+                          </Button>
                         ) : (
                           <>
                             {item.usageCount > 0 && (
-                              <span className="text-[10px] text-muted-foreground font-mono tabular-nums">
+                              <span className="text-xs text-muted-foreground font-mono tabular-nums">
                                 {item.usageCount}×
                               </span>
                             )}
-                            <Badge variant="outline" className="text-[9px] uppercase font-bold">
-                              {muscleEn.substring(0, 4)}
-                            </Badge>
+                            <MuscleTag muscleGroup={item.muscleGroup} />
                           </>
                         )}
                       </div>
@@ -399,32 +364,25 @@ export function ExerciseCombobox({
           </CommandList>
         </Command>
 
-        {/* Multi-Select Bottom Confirmation Sticky Bar */}
         {multiSelect && (
-          <div className="p-3 border-t border-border bg-card flex items-center justify-between gap-2">
-            <div className="text-xs font-mono text-muted-foreground">
-              Selected:{' '}
-              <span className="text-accent font-bold tabular-nums">
+          <div className="px-6 py-4 border-t border-border bg-popover flex items-center justify-between gap-2">
+            <span className="text-sm text-muted-foreground">
+              Selezionati:{' '}
+              <strong className="text-foreground font-mono tabular-nums">
                 {batchSelected.size}
-              </span>
-            </div>
+              </strong>
+            </span>
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onOpenChange(false)}
-                className="text-xs font-mono"
-              >
-                [ CLOSE ]
+              <Button variant="default" size="sm" onClick={() => onOpenChange(false)}>
+                Annulla
               </Button>
               <Button
                 variant="primary"
                 size="sm"
                 disabled={batchSelected.size === 0}
                 onClick={handleConfirmBatch}
-                className="font-mono text-xs font-bold"
               >
-                [ ✓ ADD ({batchSelected.size}) EXERCISES ↵ ]
+                Aggiungi ({batchSelected.size})
               </Button>
             </div>
           </div>

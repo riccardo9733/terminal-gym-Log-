@@ -3,32 +3,30 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center whitespace-nowrap text-xs font-bold font-mono uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40 select-none active:translate-y-[1px] rounded-[2px]',
+  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-sans text-sm font-medium transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:pointer-events-none disabled:text-disabled disabled:border-accent disabled:bg-transparent select-none cursor-pointer aria-[pressed=true]:bg-selected aria-[pressed=true]:text-selected-foreground aria-[pressed=true]:border-primary',
   {
     variants: {
       variant: {
         default:
-          'bg-secondary/90 text-foreground border border-border hover:bg-secondary hover:border-accent/50',
+          'border border-border bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground active:bg-accent-pressed',
         primary:
-          'bg-accent text-background border border-accent hover:bg-accent/90 font-extrabold',
-        accent:
-          'bg-accent text-background border border-accent hover:bg-accent/90 font-extrabold',
-        destructive:
-          'bg-destructive/15 text-destructive border border-destructive/40 hover:bg-destructive/30 hover:border-destructive',
-        secondary:
-          'bg-secondary/80 text-foreground border border-border hover:bg-secondary hover:border-border/80',
-        ghost:
-          'bg-transparent hover:bg-secondary text-muted-foreground hover:text-foreground border border-transparent hover:border-border',
-        outline:
-          'border border-border bg-transparent hover:bg-secondary/60 text-foreground hover:border-border/80',
+          'border border-transparent bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed',
+        subtle:
+          'border border-transparent bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground active:bg-accent-pressed',
+        danger:
+          'border border-transparent bg-danger-bold text-white hover:bg-danger-bold-hover',
+        warning:
+          'border border-transparent bg-warning-bold text-[#292a2e] hover:opacity-90',
+        discovery:
+          'border border-transparent bg-discovery-bold text-white hover:opacity-90',
       },
       size: {
-        default: 'h-11 px-4 py-2 min-h-[44px]',
-        sm: 'h-9 px-3 min-h-[36px] text-[11px]',
-        lg: 'h-12 px-6 min-h-[48px] text-xs',
-        icon: 'h-11 w-11 min-h-[44px] min-w-[44px]',
-        iconSm: 'h-9 w-9 min-h-[36px] min-w-[36px]',
-        compact: 'h-7 px-2 text-[10px] min-h-[28px]',
+        default: 'min-h-[2.25rem] px-3 py-1.5 rounded-md text-sm',
+        sm: 'min-h-[2rem] px-2.5 py-1 rounded-md text-sm',
+        lg: 'min-h-[2.5rem] px-4 py-2 rounded-md text-sm',
+        compact: 'min-h-[1.5rem] px-2 py-0.5 rounded-sm text-xs',
+        icon: 'h-9 w-9 p-0 rounded-md',
+        iconSm: 'h-8 w-8 p-0 rounded-md',
       },
     },
     defaultVariants: {

@@ -1,4 +1,6 @@
-import { Badge } from '../ui/badge';
+import { Cloud, CloudOff, RefreshCw, Sun, Dumbbell, Check } from 'lucide-react';
+import { Lozenge } from '../ui/badge';
+import { Button } from '../ui/button';
 import { SyncState } from '../../hooks/useNetworkSync';
 import { UserProfile } from '../../types/workout';
 import { UserButton } from '@clerk/react';
@@ -20,65 +22,67 @@ export function TopStatusBar({
 }: TopStatusBarProps) {
   const { statusBadge, isOnline } = syncState;
 
-  // Choose ASCII symbol for sync status
-  const syncGlyph = isOnline
-    ? statusBadge.variant === 'synced'
-      ? '◈'
-      : '↻'
-    : '⛛';
+  const syncVariant =
+    statusBadge.variant === 'synced'
+      ? 'success'
+      : statusBadge.variant === 'offline'
+      ? 'warning'
+      : 'neutral';
+
+  const syncLabel = !isOnline
+    ? 'Offline'
+    : statusBadge.variant === 'synced'
+    ? 'Sincronizzato'
+    : 'Sincronizzazione';
+
+  const SyncIcon = !isOnline
+    ? CloudOff
+    : statusBadge.variant === 'synced'
+    ? Cloud
+    : RefreshCw;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur-xs pt-[env(safe-area-inset-top)] font-mono">
-      <div className="flex h-10 items-center justify-between px-3">
-        {/* Left: Terminal Machine Brand */}
-        <div className="flex items-center space-x-1.5 select-none">
-          <span className="h-2 w-2 rounded-[0px] bg-accent animate-pulse inline-block" />
-          <span className="text-xs font-bold tracking-tight text-foreground uppercase">
-            // GYM_LOG
+    <header className="sticky top-0 z-40 w-full border-b border-border bg-background pt-[env(safe-area-inset-top)] font-sans">
+      <div className="flex h-12 items-center justify-between px-4">
+        {/* Brand */}
+        <div className="flex items-center gap-2 select-none">
+          <Dumbbell className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span className="text-sm font-semibold text-foreground">
+            Gym Log
           </span>
         </div>
 
-        {/* Right Controls: tmux status pane */}
-        <div className="flex items-center space-x-1.5 text-[10px]">
-          {/* Wake Lock Status (clean text, no brackets) */}
+        {/* Right controls */}
+        <div className="flex items-center gap-2">
           {isWakeLocked && (
-            <span className="hidden min-[360px]:inline-block bg-secondary/70 border border-border px-1.5 py-0.5 text-foreground font-bold select-none tabular-nums text-[10px]">
-              ☀ AWAKE
-            </span>
+            <Lozenge variant="info" className="hidden min-[360px]:inline-flex gap-1" title="Schermo attivo">
+              <Sun className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+              <span>Attivo</span>
+            </Lozenge>
           )}
 
-          {/* Sync Status Badge (clean text, no brackets) */}
-          <Badge
-            variant={
-              statusBadge.variant === 'synced'
-                ? 'synced'
-                : statusBadge.variant === 'offline'
-                ? 'offline'
-                : 'default'
-            }
-            className="tabular-nums"
-          >
-            {`${syncGlyph} ${statusBadge.label}`}
-          </Badge>
+          <Lozenge variant={syncVariant} className="gap-1">
+            <SyncIcon className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+            <span>{syncLabel}</span>
+          </Lozenge>
 
-          {/* Dedicated Tactical [ FINE ] Action when workout is active */}
           {hasActiveWorkout && onFinishWorkout && (
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="compact"
               onClick={onFinishWorkout}
-              className="h-6 px-2 rounded-[2px] bg-accent text-background font-mono text-[11px] font-black hover:opacity-90 active:scale-95 transition-all select-none tracking-wider"
-              title="Finish workout session"
             >
-              [ FINISH ]
-            </button>
+              <Check className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>Concludi</span>
+            </Button>
           )}
 
-          {/* User Button (Clerk or squared fallback) */}
           <div className="flex items-center">
             <UserButton
               appearance={{
                 elements: {
-                  avatarBox: 'h-6 w-6 border border-border rounded-[2px]',
+                  avatarBox: 'h-7 w-7 rounded-md border border-border',
                 },
               }}
             />

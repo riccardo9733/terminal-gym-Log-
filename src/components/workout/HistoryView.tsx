@@ -2,11 +2,25 @@ import { useState, useMemo } from 'react';
 import {
   ChevronRight,
   ChevronDown,
+  Search,
+  BarChart2,
+  Clock,
+  RotateCcw,
+  Trash2,
 } from 'lucide-react';
 import { WorkoutSession, MuscleGroup } from '../../types/workout';
 import { Button } from '../ui/button';
-import { Badge } from '../ui/badge';
-import { AsciiBox } from '../ui/ascii-box';
+import { Lozenge, Count } from '../ui/badge';
+import { Card } from '../ui/card';
+import { Input } from '../ui/input';
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerFooter,
+} from '../ui/drawer';
 import { formatDate, formatDuration } from '../../lib/utils';
 import { ExerciseHistoryDrawer } from './ExerciseHistoryDrawer';
 import { getExerciseHistory, ExerciseHistorySummary } from '../../services/exerciseHistoryService';
@@ -16,7 +30,8 @@ import {
   getActivityHeatmap,
 } from '../../services/statsService';
 import { formatDelta, formatTonnage } from '../../lib/asciiStats';
-import { MUSCLE_GROUPS_EN } from '../../data/default-exercises';
+import { MUSCLE_GROUPS_IT } from '../../data/default-exercises';
+import { MuscleDistributionChart } from './MuscleDistributionChart';
 
 interface HistoryViewProps {
   history: WorkoutSession[];
@@ -24,7 +39,7 @@ interface HistoryViewProps {
   onDeleteWorkout: (workoutId: string) => void;
 }
 
-const DAY_LABELS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const DAY_LABELS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 
 export function HistoryView({
   history,
@@ -34,6 +49,7 @@ export function HistoryView({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedExerciseSummary, setSelectedExerciseSummary] = useState<ExerciseHistorySummary | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<WorkoutSession | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showTelemetry, setShowTelemetry] = useState<boolean>(() => {
     try {
@@ -56,7 +72,6 @@ export function HistoryView({
     });
   };
 
-  // Compute stats client-side (0ms latency)
   const weeklyTelemetry = useMemo(() => getWeeklyTelemetry(history), [history]);
   const activityHeatmap = useMemo(() => getActivityHeatmap(history, 10), [history]);
 
@@ -66,7 +81,11 @@ export function HistoryView({
     return history.filter(
       (w) =>
         w.title.toLowerCase().includes(q) ||
-        w.exercises.some((e) => e.name.toLowerCase().includes(q) || e.muscleGroup.toLowerCase().includes(q))
+        w.exercises.some(
+          (e) =>
+            e.name.toLowerCase().includes(q) ||
+            (MUSCLE_GROUPS_IT[e.muscleGroup] || e.muscleGroup).toLowerCase().includes(q)
+        )
     );
   }, [history, searchQuery]);
 
@@ -81,202 +100,199 @@ export function HistoryView({
   };
 
   return (
-    <div className="flex-1 flex flex-col space-y-3 px-3 pt-3 pb-24 font-mono">
-      {/* Header with Machine Ticker */}
-      <div className="flex items-center justify-between border-b border-border/80 pb-2">
-        <div className="flex items-center gap-1.5">
-          <span className="text-accent font-bold">&gt;</span>
-          <h2 className="text-xs font-bold font-mono tracking-wider uppercase text-foreground">
-            LOGSTREAM // ALL SESSIONS ({history.length})
-          </h2>
+    <div className="flex-1 flex flex-col space-y-4 px-4 pt-4 pb-24 font-sans">
+      {/* Page Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl leading-7 font-semibold text-foreground">Storico</h1>
+          <Count>{history.length}</Count>
         </div>
 
         {history.length > 0 && (
           <Button
-            variant="ghost"
+            variant="subtle"
             size="sm"
             onClick={toggleTelemetry}
-            className="h-7 px-2 text-[10px] font-mono font-bold text-accent hover:bg-accent/10"
-            title="Toggle statistics dashboard"
+            aria-pressed={showTelemetry}
           >
-            {showTelemetry ? '[ ▲ HIDE STATS ]' : '[ ▼ SHOW STATS ]'}
+            <BarChart2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>{showTelemetry ? 'Nascondi statistiche' : 'Statistiche'}</span>
           </Button>
         )}
       </div>
 
-      {/* Telemetry & Stats Dashboard (Collapsible) */}
+      {/* Telemetry & Stats Sunken Well */}
       {history.length > 0 && showTelemetry && (
-        <div className="border border-border bg-card p-2.5 rounded-[2px] space-y-3">
-          {/* Header */}
-          <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground border-b border-border/40 pb-1.5">
-            <span className="font-bold text-foreground">┌─[ TELEMETRY // CURRENT_WEEK ]</span>
+        <Card elevation="sunken" className="p-4 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base leading-5 font-semibold text-foreground">
+              Riepilogo settimanale
+            </h2>
             {weeklyTelemetry.activeStreakWeeks > 0 && (
-              <span className="text-accent font-bold tabular-nums">
-                STREAK: {weeklyTelemetry.activeStreakWeeks} WEEKS
-              </span>
+              <Lozenge variant="success">
+                Serie: {weeklyTelemetry.activeStreakWeeks} sett.
+              </Lozenge>
             )}
           </div>
 
           {/* 4-Pane Weekly Summary Grid */}
-          <div className="grid grid-cols-4 gap-1.5">
-            {/* Workouts this week */}
-            <div className="border border-border bg-secondary/30 p-1.5 rounded-[2px] text-center">
-              <div className="text-[8px] font-mono text-muted-foreground uppercase font-bold">
-                SESS (7D)
-              </div>
-              <div className="text-sm font-black font-mono text-foreground mt-0.5 tabular-nums">
-                {weeklyTelemetry.currentWeekWorkouts}
-              </div>
-              <div className="text-[8px] text-muted-foreground/70 font-mono mt-0.5">
-                prev: {weeklyTelemetry.prevWeekWorkouts}
-              </div>
-            </div>
-
-            {/* Volume this week */}
-            <div className="border border-border bg-secondary/30 p-1.5 rounded-[2px] text-center">
-              <div className="text-[8px] font-mono text-muted-foreground uppercase font-bold">
-                VOLUME
-              </div>
-              <div className="text-sm font-black font-mono text-accent mt-0.5 tabular-nums">
-                {formatTonnage(weeklyTelemetry.currentWeekVolume)}
-              </div>
-              <div
-                className={`text-[8px] font-bold font-mono mt-0.5 tabular-nums ${
-                  weeklyTelemetry.volumeDeltaPercent > 0
-                    ? 'text-accent'
-                    : weeklyTelemetry.volumeDeltaPercent < 0
-                    ? 'text-destructive'
-                    : 'text-muted-foreground/60'
-                }`}
-              >
-                {weeklyTelemetry.prevWeekVolume > 0
-                  ? formatDelta(weeklyTelemetry.volumeDeltaPercent, { isPercent: true }).text
-                  : '—'}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-0.5">
+              <div className="text-xs text-muted-foreground">Sessioni (7g)</div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-lg font-semibold font-mono text-foreground tabular-nums">
+                  {weeklyTelemetry.currentWeekWorkouts}
+                </span>
+                <span className="text-xs text-subtlest tabular-nums">
+                  prec. {weeklyTelemetry.prevWeekWorkouts}
+                </span>
               </div>
             </div>
 
-            {/* Total Completed Sets */}
-            <div className="border border-border bg-secondary/30 p-1.5 rounded-[2px] text-center">
-              <div className="text-[8px] font-mono text-muted-foreground uppercase font-bold">
-                TOTAL SETS
+            <div className="space-y-0.5">
+              <div className="text-xs text-muted-foreground">Volume totale</div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-lg font-semibold font-mono text-foreground tabular-nums">
+                  {formatTonnage(weeklyTelemetry.currentWeekVolume)}
+                </span>
+                {weeklyTelemetry.prevWeekVolume > 0 && (
+                  <span
+                    className={`text-xs font-medium tabular-nums ${
+                      weeklyTelemetry.volumeDeltaPercent > 0
+                        ? 'text-success-text'
+                        : weeklyTelemetry.volumeDeltaPercent < 0
+                        ? 'text-danger-text'
+                        : 'text-muted-foreground'
+                    }`}
+                  >
+                    {formatDelta(weeklyTelemetry.volumeDeltaPercent, { isPercent: true }).text}
+                  </span>
+                )}
               </div>
-              <div className="text-sm font-black font-mono text-foreground mt-0.5 tabular-nums">
+            </div>
+
+            <div className="space-y-0.5">
+              <div className="text-xs text-muted-foreground">Serie completate</div>
+              <div className="text-lg font-semibold font-mono text-foreground tabular-nums">
                 {weeklyTelemetry.currentWeekSets}
               </div>
-              <div className="text-[8px] text-muted-foreground/70 font-mono mt-0.5">
-                working sets
-              </div>
             </div>
 
-            {/* Avg Duration */}
-            <div className="border border-border bg-secondary/30 p-1.5 rounded-[2px] text-center">
-              <div className="text-[8px] font-mono text-muted-foreground uppercase font-bold">
-                AVG DURATION
-              </div>
-              <div className="text-sm font-black font-mono text-foreground mt-0.5 tabular-nums">
-                {weeklyTelemetry.avgDurationMinutes > 0 ? `${weeklyTelemetry.avgDurationMinutes}m` : '—'}
-              </div>
-              <div className="text-[8px] text-muted-foreground/70 font-mono mt-0.5">
-                per session
+            <div className="space-y-0.5">
+              <div className="text-xs text-muted-foreground">Durata media</div>
+              <div className="text-lg font-semibold font-mono text-foreground tabular-nums">
+                {weeklyTelemetry.avgDurationMinutes > 0 ? `${weeklyTelemetry.avgDurationMinutes} min` : '—'}
               </div>
             </div>
           </div>
 
-          {/* Muscle Volume Split ASCII Bars */}
+          {/* Muscle Volume Split */}
           {weeklyTelemetry.muscleDistribution.length > 0 && (
-            <div className="space-y-1 pt-1 border-t border-border/40">
-              <div className="text-[9px] font-mono uppercase text-muted-foreground font-bold">
-                ┌─[ MUSCLE SET DISTRIBUTION (LAST 2 WEEKS) ]
-              </div>
-              <div className="space-y-1 font-mono text-[10px] pt-0.5">
-                {weeklyTelemetry.muscleDistribution.slice(0, 5).map((item) => (
-                  <div key={item.muscleGroup} className="flex items-center justify-between text-muted-foreground">
-                    <span className="w-16 truncate uppercase text-foreground/90 font-semibold text-[9px]">
-                      {MUSCLE_GROUPS_EN[item.muscleGroup as MuscleGroup] || item.muscleGroup}
-                    </span>
-                    <span className="text-accent font-black tracking-widest text-[9px] select-none mx-2">
-                      {item.asciiBar}
-                    </span>
-                    <span className="tabular-nums text-foreground text-[9px] shrink-0 font-bold">
-                      {item.sets}s ({item.percentage}%)
-                    </span>
-                  </div>
-                ))}
-              </div>
+            <div className="space-y-2.5 pt-3 border-t border-border">
+              <h3 className="text-sm font-semibold text-foreground">
+                Distribuzione muscolare (ultime 2 settimane)
+              </h3>
+              <MuscleDistributionChart items={weeklyTelemetry.muscleDistribution} />
             </div>
           )}
 
           {/* Activity Consistency Heatmap (Last 10 Weeks) */}
-          <div className="space-y-1 pt-1 border-t border-border/40">
-            <div className="flex items-center justify-between text-[9px] font-mono uppercase text-muted-foreground font-bold">
-              <span>┌─[ ACTIVITY CONSISTENCY // 10 WEEKS ]</span>
-              <span className="text-foreground/70 tabular-nums">
-                {activityHeatmap.totalSessionsInPeriod} sess
+          <div className="space-y-2 pt-3 border-t border-border">
+            <div className="flex items-center justify-between text-xs">
+              <h3 className="text-sm font-semibold text-foreground">
+                Costanza ultime 10 settimane
+              </h3>
+              <span className="text-muted-foreground font-mono tabular-nums">
+                {activityHeatmap.totalSessionsInPeriod} sessioni
               </span>
             </div>
-            <div className="bg-secondary/20 p-2 rounded-[2px] overflow-x-auto">
-              <div className="grid grid-flow-col auto-cols-max gap-x-2 text-[10px] font-mono select-none">
-                {/* Labels column */}
-                <div className="grid grid-rows-7 gap-y-0.5 text-[8px] text-muted-foreground font-bold pr-1">
-                  {DAY_LABELS.map((day, idx) => (
-                    <span key={day} className="h-3 flex items-center">
-                      {idx % 2 === 0 ? day : ''}
-                    </span>
-                  ))}
-                </div>
-                {/* Week columns */}
+
+            <div className="flex items-stretch gap-2 w-full select-none">
+              <div className="grid grid-rows-7 gap-1 text-xs text-subtlest shrink-0 pr-1">
+                {DAY_LABELS.map((day, idx) => (
+                  <span key={day} className="flex items-center leading-none">
+                    {idx % 2 === 0 ? day : ''}
+                  </span>
+                ))}
+              </div>
+
+              <div className="flex-1 grid grid-cols-10 gap-1 min-w-0">
                 {activityHeatmap.weeks.map((week, wIdx) => (
-                  <div key={wIdx} className="grid grid-rows-7 gap-y-0.5">
+                  <div key={wIdx} className="grid grid-rows-7 gap-1">
                     {week.map((day) => (
                       <span
                         key={day.dateStr}
-                        className={`h-3 w-3 flex items-center justify-center rounded-[1px] text-[9px] leading-none ${
-                          day.count > 0
-                            ? 'bg-accent/20 text-accent font-black border border-accent/40'
-                            : 'text-muted-foreground/30'
+                        className={`w-full aspect-square rounded-xs ${
+                          day.count >= 2
+                            ? 'bg-primary'
+                            : day.count === 0
+                            ? 'bg-accent'
+                            : ''
                         }`}
-                        title={`${day.dateStr}: ${day.count} sessions`}
-                      >
-                        {day.char}
-                      </span>
+                        style={
+                          day.count === 1
+                            ? { backgroundColor: 'color-mix(in srgb, var(--primary) 60%, var(--muted))' }
+                            : undefined
+                        }
+                        title={`${day.dateStr}: ${day.count} sessioni`}
+                      />
                     ))}
                   </div>
                 ))}
               </div>
-              <div className="flex items-center justify-between text-[8px] font-mono text-muted-foreground/60 pt-1.5 border-t border-border/30 mt-1.5">
-                <span>· REST</span>
-                <span>░ 1 SESSION</span>
-                <span>▒ 2+ SESSIONS</span>
-              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 text-xs text-subtlest pt-1">
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-xs bg-accent inline-block" aria-hidden="true" />
+                Riposo
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span
+                  className="h-2.5 w-2.5 rounded-xs inline-block"
+                  style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 60%, var(--muted))' }}
+                  aria-hidden="true"
+                />
+                1 sessione
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="h-2.5 w-2.5 rounded-xs bg-primary inline-block" aria-hidden="true" />
+                2+ sessioni
+              </span>
             </div>
           </div>
-        </div>
+        </Card>
       )}
 
-      {/* Search Filter - only shown when there are 4 or more sessions */}
+      {/* Search Filter */}
       {history.length >= 4 && (
-        <div className="relative flex items-center border border-border bg-card px-2.5 py-1.5 text-xs rounded-[2px]">
-          <span className="text-accent font-bold mr-2 select-none">$ grep</span>
-          <input
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <Input
             type="text"
-            placeholder="date_or_exercise..."
+            aria-label="Cerca nello storico"
+            placeholder="Cerca per titolo, esercizio o muscolo"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-7 w-full bg-transparent text-xs font-mono text-foreground placeholder:text-muted-foreground/40 focus:outline-none"
+            className="pl-9"
           />
-          <span className="text-accent animate-pulse font-mono select-none">█</span>
         </div>
       )}
 
+      {/* History List or Empty State */}
       {history.length === 0 ? (
-        <div className="rounded-[2px] border border-dashed border-border bg-card/30 p-8 text-center space-y-1.5">
-          <p className="text-xs font-mono font-bold text-muted-foreground uppercase">
-            NO_RECORDED_SESSIONS
+        <Card elevation="sunken" className="p-8 text-center space-y-2">
+          <h3 className="text-base font-semibold text-foreground">
+            Nessun allenamento registrato
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            Completa e salva una sessione per consultare qui i tuoi progressi.
           </p>
-          <p className="text-[11px] font-mono text-muted-foreground/60">
-            Complete and save a workout to inspect your logs and progression here.
-          </p>
-        </div>
+        </Card>
       ) : (
         <div className="space-y-3">
           {filteredHistory.map((workout) => {
@@ -300,141 +316,128 @@ export function HistoryView({
             }, 0);
 
             const dateStr = formatDate(workout.startedAt).split(' ')[0];
-
-            // Session comparison against prior instance of same routine
             const comparison = getSessionComparison(workout, history);
+            const cleanTitle = workout.title.replace(/_\d{4}-\d{2}-\d{2}$/, '');
 
             return (
-              <AsciiBox
-                key={workout.id}
-                title={
-                  <div className="flex items-center gap-1.5 truncate">
-                    <span className="text-muted-foreground">LOG</span>
-                    <span className="text-foreground font-black truncate">
-                      {workout.title}
-                    </span>
-                    <Badge variant="outline" className="text-[9px]">
-                      {dateStr}
-                    </Badge>
+              <Card key={workout.id} elevation="default" className="p-4 space-y-3">
+                {/* Header */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="text-base leading-5 font-semibold text-foreground truncate">
+                        {cleanTitle}
+                      </h2>
+                      <Lozenge variant="neutral">{dateStr}</Lozenge>
+                    </div>
+
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground font-mono tabular-nums flex-wrap">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        {formatDuration(durationSec)}
+                      </span>
+                      <span>{totalSets} serie</span>
+                      <span className="font-medium text-foreground">
+                        {totalVolume.toLocaleString()} kg
+                      </span>
+                    </div>
                   </div>
-                }
-                status={
-                  <button
+
+                  <Button
+                    type="button"
+                    variant="subtle"
+                    size="compact"
                     onClick={() => toggleExpand(workout.id)}
-                    className="flex items-center gap-1 text-[10px] text-accent font-bold hover:underline"
+                    aria-expanded={isExpanded}
                   >
                     {isExpanded ? (
                       <>
-                        <ChevronDown className="h-3 w-3" />
-                        <span>[COLLAPSE]</span>
+                        <ChevronDown className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Riduci</span>
                       </>
                     ) : (
                       <>
-                        <ChevronRight className="h-3 w-3" />
-                        <span>[EXPAND]</span>
+                        <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Dettagli</span>
                       </>
                     )}
-                  </button>
-                }
-                className="space-y-2 hover:border-accent/60 transition-colors"
-              >
-                {/* Telemetry bar */}
-                <div
-                  onClick={() => toggleExpand(workout.id)}
-                  className="flex items-center justify-between text-[11px] font-mono text-muted-foreground cursor-pointer select-none tabular-nums flex-wrap gap-2 pt-0.5"
-                >
-                  <div className="flex items-center gap-3">
-                    <span>⏱ {formatDuration(durationSec)}</span>
-                    <span>{totalSets} sets</span>
-                    <span className="text-foreground font-semibold">
-                      {totalVolume.toLocaleString()}kg
-                    </span>
-                  </div>
-                  <span className="text-[10px] text-muted-foreground/60">
-                    {workout.exercises.length} movements
-                  </span>
+                  </Button>
                 </div>
 
-                {/* Session delta comparison vs prior session */}
+                {/* Comparison delta */}
                 {comparison && (
-                  <div className="text-[10px] font-mono bg-secondary/30 px-2 py-1 rounded-[2px] flex items-center justify-between text-muted-foreground">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-2">
                     <span>
-                      vs PREV: <strong className={comparison.volumeDelta >= 0 ? 'text-accent' : 'text-destructive'}>
-                        {formatDelta(comparison.volumeDeltaPercent, { isPercent: true }).text} VOL
+                      Rispetto alla precedente:{' '}
+                      <strong
+                        className={
+                          comparison.volumeDelta >= 0 ? 'text-success-text' : 'text-danger-text'
+                        }
+                      >
+                        {formatDelta(comparison.volumeDeltaPercent, { isPercent: true }).text} volume
                       </strong>
                     </span>
                     {comparison.durationDeltaMinutes !== 0 && (
-                      <span className="text-[9px]">
-                        TIME: {comparison.durationDeltaMinutes > 0 ? `+${comparison.durationDeltaMinutes}m` : `${comparison.durationDeltaMinutes}m`}
+                      <span className="font-mono tabular-nums">
+                        {comparison.durationDeltaMinutes > 0
+                          ? `+${comparison.durationDeltaMinutes} min`
+                          : `${comparison.durationDeltaMinutes} min`}
                       </span>
                     )}
                   </div>
                 )}
 
-                {/* Collapsed quick tree preview */}
+                {/* Collapsed preview */}
                 {!isExpanded && (
-                  <div className="font-mono text-xs text-muted-foreground space-y-0.5 pt-1 border-t border-border/40">
-                    {workout.exercises.slice(0, 3).map((ex, eIdx, arr) => {
-                      const isLast = eIdx === arr.length - 1 && workout.exercises.length <= 3;
-                      const prefix = isLast ? '└─' : '├─';
-                      return (
-                        <div key={ex.id || eIdx} className="truncate text-[11px]">
-                          <span className="text-accent/60 mr-1.5 select-none">{prefix}</span>
-                          <span className="text-foreground">{ex.name}</span>
-                          <span className="text-muted-foreground/60 text-[10px] ml-1">
-                            ({MUSCLE_GROUPS_EN[ex.muscleGroup as MuscleGroup] || ex.muscleGroup})
-                          </span>
-                        </div>
-                      );
-                    })}
+                  <div className="text-xs text-muted-foreground space-y-1 pt-2 border-t border-border">
+                    {workout.exercises.slice(0, 3).map((ex, eIdx) => (
+                      <div key={ex.id || eIdx} className="truncate">
+                        <span className="text-foreground font-medium">{ex.name}</span>{' '}
+                        <span className="text-subtlest">
+                          ({MUSCLE_GROUPS_IT[ex.muscleGroup as MuscleGroup] || ex.muscleGroup})
+                        </span>
+                      </div>
+                    ))}
                     {workout.exercises.length > 3 && (
-                      <div className="text-[10px] text-muted-foreground/60 pl-3">
-                        └─ +{workout.exercises.length - 3} more movements...
+                      <div className="text-xs text-subtlest">
+                        +{workout.exercises.length - 3} altri esercizi
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* Expanded Clean ASCII Tree Details (Zero nested box noise) */}
+                {/* Expanded details */}
                 {isExpanded && (
-                  <div className="border-t border-border/60 pt-2 space-y-2.5 animate-in fade-in duration-150">
-                    <div className="space-y-2 font-mono text-xs">
+                  <div className="border-t border-border pt-3 space-y-3">
+                    <div className="space-y-2.5">
                       {workout.exercises.map((ex, eIdx) => {
-                        const isLast = eIdx === workout.exercises.length - 1;
-                        const treeSymbol = isLast ? '└─' : '├─';
                         const completedSets = ex.sets.filter((s) => s.completed);
 
                         return (
-                          <div key={ex.id || eIdx} className="space-y-0.5">
-                            {/* Exercise Name line with tree symbol */}
-                            <div className="flex items-center justify-between">
-                              <div
-                                onClick={() => handleOpenExerciseHistory(ex.exerciseId, ex.name, ex.muscleGroup)}
-                                className="flex items-center gap-1.5 truncate cursor-pointer group"
-                                title="Tap to open exercise history"
+                          <div key={ex.id || eIdx} className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleOpenExerciseHistory(ex.exerciseId, ex.name, ex.muscleGroup)
+                                }
+                                className="text-sm font-medium text-foreground hover:text-primary text-left truncate cursor-pointer"
                               >
-                                <span className="text-accent select-none font-bold shrink-0">
-                                  {treeSymbol}
-                                </span>
-                                <span className="font-bold text-foreground group-hover:text-accent group-hover:underline transition-colors truncate">
-                                  {ex.name}
-                                </span>
-                              </div>
-                              <span className="text-[10px] text-muted-foreground uppercase shrink-0 tabular-nums font-semibold">
-                                [{completedSets.length} SETS]
+                                {ex.name}
+                              </button>
+                              <span className="text-xs text-muted-foreground shrink-0 tabular-nums">
+                                {completedSets.length} serie
                               </span>
                             </div>
 
-                            {/* Clean sets breakdown without borders */}
-                            <div className="pl-4 text-[11px] text-foreground/90 tabular-nums flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                            <div className="text-xs font-mono text-muted-foreground tabular-nums flex flex-wrap gap-x-2 gap-y-0.5">
                               {completedSets.map((set, sIdx) => (
-                                <span key={set.id || sIdx} className="inline-flex items-center">
-                                  {sIdx > 0 && <span className="text-border mr-1.5 select-none">│</span>}
-                                  <span>{set.weight}kg × {set.reps}</span>
+                                <span key={set.id || sIdx}>
+                                  {set.weight} kg × {set.reps}
                                 </span>
                               ))}
                               {completedSets.length === 0 && (
-                                <span className="text-muted-foreground/40 text-[10px]">— no completed sets</span>
+                                <span className="text-subtlest font-sans">Nessuna serie completata</span>
                               )}
                             </div>
                           </div>
@@ -442,16 +445,15 @@ export function HistoryView({
                       })}
                     </div>
 
-                    {/* Actions Bar */}
-                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/40">
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
                       <Button
                         type="button"
-                        variant="destructive"
+                        variant="default"
                         size="sm"
-                        onClick={() => onDeleteWorkout(workout.id)}
-                        className="text-[10px] h-8 px-2 font-mono"
+                        onClick={() => setDeleteTarget(workout)}
                       >
-                        [ ✕ DELETE ]
+                        <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Elimina</span>
                       </Button>
 
                       <Button
@@ -459,18 +461,46 @@ export function HistoryView({
                         variant="primary"
                         size="sm"
                         onClick={() => onStartFromTemplate(workout)}
-                        className="text-[10px] h-8 px-3 font-mono font-bold"
                       >
-                        [ ↻ REPEAT WORKOUT ]
+                        <RotateCcw className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Ripeti sessione</span>
                       </Button>
                     </div>
                   </div>
                 )}
-              </AsciiBox>
+              </Card>
             );
           })}
         </div>
       )}
+
+      {/* Delete Confirmation Drawer */}
+      <Drawer open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Eliminare questa sessione?</DrawerTitle>
+            <DrawerDescription>
+              La sessione verrà rimossa definitivamente dallo storico e dalle statistiche.
+            </DrawerDescription>
+          </DrawerHeader>
+          <DrawerFooter>
+            <Button variant="default" onClick={() => setDeleteTarget(null)}>
+              Annulla
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                if (deleteTarget) {
+                  onDeleteWorkout(deleteTarget.id);
+                  setDeleteTarget(null);
+                }
+              }}
+            >
+              Elimina sessione
+            </Button>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
 
       {/* Exercise Progression History Drawer */}
       <ExerciseHistoryDrawer

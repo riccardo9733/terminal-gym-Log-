@@ -1,128 +1,101 @@
 import { useState } from 'react';
 import { SignIn, SignUp } from '@clerk/react';
 import { dark } from '@clerk/themes';
+import { Dumbbell } from 'lucide-react';
+import { cn } from '../../lib/utils';
 
 export function AuthScreen() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+
+  const clerkAppearance = {
+    baseTheme: isDark ? dark : undefined,
+    variables: {
+      colorPrimary: isDark ? '#669df1' : '#1868db',
+      colorBackground: isDark ? '#1f1f21' : '#ffffff',
+      colorInputBackground: isDark ? '#1f1f21' : '#ffffff',
+      colorInputText: isDark ? '#cecfd2' : '#292a2e',
+      fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
+      borderRadius: '0.5rem',
+    },
+    elements: {
+      rootBox: 'w-full',
+      card: 'border border-border shadow-none bg-background w-full rounded-lg',
+      formButtonPrimary: 'text-sm font-medium rounded-md',
+      formFieldInput: 'text-sm rounded-md border-input',
+      formFieldLabel: 'text-xs font-medium text-muted-foreground',
+      footerActionLink: 'text-sm font-medium',
+      headerTitle: 'text-lg font-semibold',
+      headerSubtitle: 'text-sm text-muted-foreground',
+      socialButtonsBlockButton: 'text-sm border-border rounded-md',
+    },
+  };
 
   return (
-    <div className="min-h-[100dvh] max-w-md mx-auto flex flex-col justify-between p-4 bg-background text-foreground font-mono">
-      {/* Top Header */}
-      <div className="pt-4 space-y-3">
-        <div className="flex items-center space-x-2">
-          <span className="h-2 w-2 rounded-[0px] bg-accent animate-pulse inline-block" />
-          <span className="text-xs font-bold font-mono tracking-tight text-foreground">
-            // GYM_LOG
-          </span>
-          <span className="text-[10px] text-muted-foreground border border-border px-1.5 py-0.2 rounded-[2px]">
-            [v0.1.0-clerk]
-          </span>
+    <div className="min-h-[100dvh] max-w-md mx-auto flex flex-col justify-between px-4 py-8 bg-background text-foreground font-sans">
+      <header className="space-y-2">
+        <div className="flex items-center gap-2 text-primary">
+          <Dumbbell className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+          <span className="text-sm font-semibold text-foreground">Gym Log</span>
         </div>
+        <h1 className="text-2xl leading-7 font-semibold text-foreground">
+          Accedi al tuo diario di allenamento
+        </h1>
+        <p className="text-sm leading-5 text-muted-foreground">
+          I tuoi allenamenti e le tue schede restano disponibili anche offline e si sincronizzano automaticamente quando sei connesso.
+        </p>
+      </header>
 
-        <div className="border-l-2 border-accent pl-2.5 space-y-0.5">
-          <div className="text-sm font-bold text-foreground tracking-wide">
-            AUTHENTICATION_REQUIRED
-          </div>
-          <div className="text-[11px] text-muted-foreground">
-            Sign in or create an account to start tracking workouts offline.
-          </div>
-        </div>
-      </div>
-
-      {/* Main Card */}
-      <div className="my-auto py-4 space-y-4">
-        {/* Mode Toggle (tmux-style tabs) */}
-        <div className="grid grid-cols-2 gap-1 rounded-[2px] bg-secondary/80 p-1 border border-border">
+      <main className="my-auto py-6 space-y-4">
+        <div role="tablist" aria-label="Modalità di accesso" className="flex gap-2 border-b border-border">
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'login'}
             onClick={() => setMode('login')}
-            className={`flex items-center justify-center gap-1.5 rounded-[2px] py-2 text-xs font-mono font-bold transition-all ${
+            className={cn(
+              'relative flex-1 py-2.5 text-sm font-medium rounded-md transition-colors duration-100 cursor-pointer',
               mode === 'login'
-                ? 'bg-accent text-background border border-accent font-extrabold'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+                ? 'text-selected-foreground'
+                : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+            )}
           >
-            <span>[ 0:LOGIN{mode === 'login' ? '*' : ''} ]</span>
+            Accedi
+            {mode === 'login' && (
+              <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-primary" />
+            )}
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === 'signup'}
             onClick={() => setMode('signup')}
-            className={`flex items-center justify-center gap-1.5 rounded-[2px] py-2 text-xs font-mono font-bold transition-all ${
+            className={cn(
+              'relative flex-1 py-2.5 text-sm font-medium rounded-md transition-colors duration-100 cursor-pointer',
               mode === 'signup'
-                ? 'bg-accent text-background border border-accent font-extrabold'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
+                ? 'text-selected-foreground'
+                : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+            )}
           >
-            <span>[ 1:SIGN_UP{mode === 'signup' ? '*' : ''} ]</span>
+            Registrati
+            {mode === 'signup' && (
+              <span aria-hidden="true" className="absolute inset-x-4 bottom-0 h-0.5 bg-primary" />
+            )}
           </button>
         </div>
 
-        {/* Clerk Component Container */}
         <div className="flex justify-center w-full">
           {mode === 'login' ? (
-            <SignIn
-              routing="hash"
-              appearance={{
-                theme: dark,
-                variables: {
-                  colorPrimary: '#00d892',
-                  colorBackground: '#16191e',
-                  colorInput: '#22252a',
-                  colorInputForeground: '#fafafa',
-                },
-                elements: {
-                  rootBox: 'w-full',
-                  card: 'border border-border/80 shadow-none bg-card w-full rounded-[2px]',
-                  formButtonPrimary:
-                    'font-mono text-xs font-bold rounded-[2px] bg-accent hover:bg-accent/90 text-background',
-                  formFieldInput:
-                    'font-mono text-xs rounded-[2px] border-border bg-secondary/80 text-foreground',
-                  formFieldLabel:
-                    'font-mono text-[10px] text-muted-foreground tracking-wider uppercase',
-                  footerActionLink: 'text-accent font-mono text-xs hover:underline',
-                  headerTitle: 'font-mono text-base font-bold',
-                  headerSubtitle: 'font-mono text-xs text-muted-foreground',
-                  socialButtonsBlockButton:
-                    'font-mono text-xs border-border bg-secondary/70 hover:bg-secondary rounded-[2px]',
-                },
-              }}
-            />
+            <SignIn routing="hash" appearance={clerkAppearance} />
           ) : (
-            <SignUp
-              routing="hash"
-              appearance={{
-                theme: dark,
-                variables: {
-                  colorPrimary: '#00d892',
-                  colorBackground: '#16191e',
-                  colorInput: '#22252a',
-                  colorInputForeground: '#fafafa',
-                },
-                elements: {
-                  rootBox: 'w-full',
-                  card: 'border border-border/80 shadow-none bg-card w-full rounded-[2px]',
-                  formButtonPrimary:
-                    'font-mono text-xs font-bold rounded-[2px] bg-accent hover:bg-accent/90 text-background',
-                  formFieldInput:
-                    'font-mono text-xs rounded-[2px] border-border bg-secondary/80 text-foreground',
-                  formFieldLabel:
-                    'font-mono text-[10px] text-muted-foreground tracking-wider uppercase',
-                  footerActionLink: 'text-accent font-mono text-xs hover:underline',
-                  headerTitle: 'font-mono text-base font-bold',
-                  headerSubtitle: 'font-mono text-xs text-muted-foreground',
-                  socialButtonsBlockButton:
-                    'font-mono text-xs border-border bg-secondary/70 hover:bg-secondary rounded-[2px]',
-                },
-              }}
-            />
+            <SignUp routing="hash" appearance={clerkAppearance} />
           )}
         </div>
-      </div>
+      </main>
 
-      {/* Footer */}
-      <div className="text-center text-[10px] text-muted-foreground/50 pb-2">
-        <span>// OXIDE_TUI_SYSTEM // GYM_LOG</span>
-      </div>
+      <footer className="text-center text-xs text-subtlest">
+        Dati salvati localmente sul dispositivo e sincronizzati su cloud.
+      </footer>
     </div>
   );
 }
